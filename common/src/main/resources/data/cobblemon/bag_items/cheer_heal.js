@@ -1,13 +1,14 @@
 {
     use(battle, pokemon, itemId, data) {
-        var ratio = parseFloat(data[0]);
-        var cheerType = data[1];
-        var origin = data[2];
-        pokemon.heal(Math.floor(pokemon.maxhp * ratio));
-        pokemon.cureStatus();
-
+        var origin = data[0];
         battle.log = battle.log.filter(line => !(line.startsWith('|bagitem|') && line.includes('cheer')));
-        battle.add("cheer", cheerType, origin);
-        battle.add('-heal', pokemon, pokemon.getHealth, '[from] bagitem: ' + itemId);
+
+        battle.add('cheer', 'cheer_heal', origin);
+        for (let p of battle.sides[0].pokemon) {
+            if (!p) continue;
+            p.heal(Math.floor(p.maxhp * 0.5));
+            p.cureStatus();
+            battle.add('-heal', p, p.getHealth, '[from] bagitem: ' + itemId);
+        }
     }
 }
