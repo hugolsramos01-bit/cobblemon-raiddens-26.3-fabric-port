@@ -18,7 +18,7 @@ public class FabricDimensions {
     public static void registerChunkGenerator() {
         Registry.register(
             BuiltInRegistries.CHUNK_GENERATOR,
-            ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raiddim_chunk"),
+            ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raid_dim_chunk"),
             RaidDenChunkGenerator.CODEC
         );
     }
