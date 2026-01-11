@@ -8,6 +8,7 @@ import com.cobblemon.mod.common.api.pokemon.status.Statuses;
 import com.cobblemon.mod.common.battles.dispatch.DispatchResultKt;
 import com.cobblemon.mod.common.battles.interpreter.instructions.StartInstruction;
 import com.cobblemon.mod.common.battles.pokemon.BattlePokemon;
+import com.cobblemon.mod.common.pokemon.status.VolatileStatus;
 import com.necro.raid.dens.common.raids.RaidInstance;
 import com.necro.raid.dens.common.util.IRaidAccessor;
 import com.necro.raid.dens.common.util.IRaidBattle;
@@ -34,7 +35,7 @@ public abstract class StartInstructionMixin {
         Status status = statusLabel == null ? null : Statuses.getStatus(statusLabel);
 
         battle.dispatch(() -> {
-            if (status != null) raid.updateBattleState(battle, battleState -> battleState.bossSide.pokemon.addStatus(status));
+            if (status instanceof VolatileStatus vol) raid.updateBattleState(battle, battleState -> battleState.bossSide.pokemon.addVolatile(vol));
             return DispatchResultKt.getGO();
         });
     }
