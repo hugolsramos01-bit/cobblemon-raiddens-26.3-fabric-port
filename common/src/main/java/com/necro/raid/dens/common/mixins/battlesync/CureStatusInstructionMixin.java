@@ -34,8 +34,7 @@ public abstract class CureStatusInstructionMixin {
         Status status = statusLabel == null ? null : Statuses.getStatus(statusLabel);
 
         battle.dispatch(() -> {
-            if (status instanceof VolatileStatus vol) raid.updateBattleState(battle, battleState -> battleState.bossSide.pokemon.removeVolatile(vol));
-            else if (status != null) raid.updateBattleState(battle, battleState -> battleState.bossSide.pokemon.removeStatus());
+            if (status != null) raid.updateBattleState(battle, battleState -> battleState.bossSide.pokemon.removeStatus());
             return DispatchResultKt.getGO();
         });
     }
