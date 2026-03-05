@@ -1,13 +1,10 @@
 package com.necro.raid.dens.common.showdown.events;
 
-import com.cobblemon.mod.common.api.battles.model.PokemonBattle;
+import com.necro.raid.dens.common.raids.RaidInstance;
 
-public record TimerRaidEvent(int time) implements ShowdownEvent {
+public record TimerRaidEvent(int time) implements RaidEvent {
     @Override
-    public String build(PokemonBattle battle) {
-        return "";
+    public void run(RaidInstance raid) {
+        raid.initTimer(this.time);
     }
-
-    @Override
-    public void send(PokemonBattle battle) {}
 }
