@@ -26,9 +26,8 @@ public class TeraShardsFunction extends LootItemConditionalFunction {
     }
 
     @Override
-    @SuppressWarnings("unchecked")
-    public @NotNull LootItemFunctionType<? extends LootItemConditionalFunction> getType() {
-        return (LootItemFunctionType<? extends LootItemConditionalFunction>) RaidLootFunctions.TERA_SHARDS_FUNCTION.value();
+    public @NotNull LootItemFunctionType<TeraShardsFunction> getType() {
+        return RaidLootFunctions.TERA_SHARDS_FUNCTION.value();
     }
 
     @Override
