@@ -74,4 +74,3 @@ Resultado esperado:
 Resultado observado:
 Log, captura ou caminho do relatório:
 ```
-
