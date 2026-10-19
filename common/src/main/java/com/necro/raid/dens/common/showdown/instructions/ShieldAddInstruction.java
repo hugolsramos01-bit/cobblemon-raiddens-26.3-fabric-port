@@ -13,7 +13,7 @@ import com.cobblemon.mod.common.battles.dispatch.UntilDispatch;
 import com.cobblemon.mod.common.battles.pokemon.BattlePokemon;
 import com.necro.raid.dens.common.CobblemonRaidDens;
 import kotlin.Unit;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -58,8 +58,8 @@ public class ShieldAddInstruction implements ActionEffectInstruction {
     }
 
     @Override
-    public @NotNull ResourceLocation getId() {
-        return ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "shield_add");
+    public @NotNull Identifier getId() {
+        return Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "shield_add");
     }
 
     @Override

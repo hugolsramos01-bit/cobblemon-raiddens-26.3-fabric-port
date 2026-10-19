@@ -5,7 +5,7 @@ import com.mojang.serialization.JsonOps;
 import com.necro.raid.dens.common.CobblemonRaidDens;
 import com.necro.raid.dens.common.data.raid.RaidBucket;
 import com.necro.raid.dens.common.registry.RaidBucketRegistry;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class RaidBucketReloadImpl extends AbstractReloadImpl {
     public RaidBucketReloadImpl() {
@@ -19,14 +19,14 @@ public class RaidBucketReloadImpl extends AbstractReloadImpl {
     }
 
     @Override
-    protected void onLoad(ResourceLocation key, JsonObject object) {
+    protected void onLoad(Identifier key, JsonObject object) {
         RaidBucket bucket = RaidBucket.codec().decode(JsonOps.INSTANCE, object).getOrThrow().getFirst();
         bucket.setId(key);
         RaidBucketRegistry.register(bucket);
     }
 
     @Override
-    protected void onError(ResourceLocation id, Exception e) {
+    protected void onError(Identifier id, Exception e) {
         CobblemonRaidDens.LOGGER.error("Failed to load raid bucket {}", id, e);
     }
 

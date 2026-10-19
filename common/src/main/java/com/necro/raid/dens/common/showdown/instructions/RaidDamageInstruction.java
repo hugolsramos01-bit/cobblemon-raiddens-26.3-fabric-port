@@ -26,7 +26,7 @@ import com.necro.raid.dens.common.util.IRaidBattle;
 import kotlin.Pair;
 import kotlin.Unit;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.NotNull;
 
@@ -75,8 +75,8 @@ public class RaidDamageInstruction implements ActionEffectInstruction {
     }
 
     @Override
-    public @NotNull ResourceLocation getId() {
-        return ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raid_damage");
+    public @NotNull Identifier getId() {
+        return Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raid_damage");
     }
 
     @Override

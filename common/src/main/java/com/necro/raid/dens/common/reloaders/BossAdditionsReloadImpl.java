@@ -5,14 +5,14 @@ import com.necro.raid.dens.common.CobblemonRaidDens;
 import com.necro.raid.dens.common.data.raid.RaidBossAdditions;
 import com.necro.raid.dens.common.data.raid.RaidTier;
 import com.necro.raid.dens.common.registry.RaidRegistry;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
 public class BossAdditionsReloadImpl extends AbstractReloadImpl {
-    private List<ResourceLocation> registry;
+    private List<Identifier> registry;
     private final List<RaidBossAdditions> additionsList;
 
     public BossAdditionsReloadImpl() {
@@ -29,7 +29,7 @@ public class BossAdditionsReloadImpl extends AbstractReloadImpl {
     }
 
     @Override
-    protected void onLoad(ResourceLocation key, JsonObject object) {
+    protected void onLoad(Identifier key, JsonObject object) {
         if (this.registry == null) this.registry = new ArrayList<>(RaidRegistry.getAll());
         RaidBossAdditions additions = RaidBossAdditions.GSON.fromJson(object, RaidBossAdditions.class);
         additions.applyDefaults();
@@ -37,7 +37,7 @@ public class BossAdditionsReloadImpl extends AbstractReloadImpl {
     }
 
     @Override
-    protected void onError(ResourceLocation id, Exception e) {
+    protected void onError(Identifier id, Exception e) {
         CobblemonRaidDens.LOGGER.error("Failed to load boss additions {}", id, e);
     }
 

@@ -32,9 +32,6 @@
         ],
         "rei_client": [
             "com.necro.raid.dens.common.compat.rei.RaidDensREIPlugin"
-        ],
-        "emi": [
-            "com.necro.raid.dens.common.compat.emi.RaidDensEMIPlugin"
         ]
     },
     "mixins": [

@@ -1,10 +1,22 @@
-plugins {
-    id 'com.github.johnrengelman.shadow'
-}
-
 architectury {
     platformSetupLoomIde()
     fabric()
+}
+
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "cobblemonraiddens_test"
+        enableGameTests = true
+        enableClientGameTests = false
+        eula = true
+    }
+}
+
+sourceSets {
+    main {
+        resources.srcDir project(':common').sourceSets.main.resources
+    }
 }
 
 configurations {
@@ -14,74 +26,55 @@ configurations {
     }
     compileClasspath.extendsFrom common
     runtimeClasspath.extendsFrom common
-    developmentFabric.extendsFrom common
-
-    shadowBundle {
-        canBeResolved = true
-        canBeConsumed = false
-    }
-}
-
-loom {
-    enableTransitiveAccessWideners.set(true)
-    accessWidenerPath = project(":common").loom.accessWidenerPath
-}
-
-repositories {
-    maven {
-        url = "https://www.cursemaven.com"
-        content {
-            includeGroup "curse.maven"
-        }
-    }
-    mavenCentral()
 }
 
 dependencies {
-    modImplementation "net.fabricmc:fabric-loader:$rootProject.fabric_loader_version"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:$rootProject.fabric_api_version"
-    modImplementation "net.fabricmc:fabric-language-kotlin:$rootProject.fabric_kotlin"
-    modImplementation "com.cobblemon:fabric:$rootProject.cobblemon_version"
-    modImplementation "software.bernie.geckolib:geckolib-fabric-$rootProject.geckolib_version"
-    include(modApi "me.shedaniel.cloth:cloth-config-fabric:$rootProject.cloth_config_version")
+    implementation "net.fabricmc:fabric-loader:$rootProject.fabric_loader_version"
+    implementation "net.fabricmc.fabric-api:fabric-api:$rootProject.fabric_api_version"
+    implementation "net.fabricmc:fabric-language-kotlin:$rootProject.fabric_kotlin"
+    implementation "dev.architectury:architectury-fabric:22.0.5"
 
-    modImplementation "com.terraformersmc:modmenu:11.0.3"
-    modRuntimeOnly "maven.modrinth:jade:$rootProject.jade_version+fabric"
-    // modRuntimeOnly "lol.bai:badpackets:fabric-$rootProject.badpackets_version"
-    modCompileOnly "mcp.mobius.waila:wthit:fabric-$rootProject.wthit_version"
+    implementation "com.cobblemon:fabric:$rootProject.cobblemon_version:dev-runtime"
+    implementation "com.geckolib:geckolib-fabric-$rootProject.minecraft_version:$rootProject.geckolib_version"
+    implementation "maven.modrinth:cloth-config:$rootProject.cloth_config_version"
+    include "maven.modrinth:cloth-config:$rootProject.cloth_config_version"
 
-    modCompileOnly "curse.maven:cobbledollars-859232:6604561"
-    modImplementation "curse.maven:radical-cobblemon-trainers-api-1152792:8876927"
+    common(project(path: ':common')) { transitive = false }
+    gametestImplementation sourceSets.main.output
 
-    modRuntimeOnly "io.wispforest:accessories-fabric:1.1.0-beta.52+1.21.1"
-    modImplementation "curse.maven:cobblemon-mega-showdown-1189523:8870188"
-    modRuntimeOnly "maven.modrinth:supermartijn642s-config-lib:1.1.8-fabric-mc1.21"
-    modRuntimeOnly "dev.architectury:architectury-fabric:13.0.8"
+    compileOnly "com.terraformersmc:modmenu:21.0.0"
+    compileOnly "maven.modrinth:jade:$rootProject.jade_version+fabric"
+    compileOnly "mcp.mobius.waila:wthit:fabric-$rootProject.wthit_version"
+    compileOnly "curse.maven:cobbledollars-859232:6604561"
+    compileOnly "curse.maven:radical-cobblemon-trainers-api-1152792:8876927"
+    compileOnly "curse.maven:cobblemon-vocalized-1476578:7710117"
+    compileOnly "curse.maven:cobblemon-shadowed-hearts-1438842:7577271"
+    compileOnly "curse.maven:special-model-loader-782421:5744313"
+    compileOnly "curse.maven:forge-config-api-port-547434:7213608"
+    compileOnly "mezz.jei:jei-26.3-fabric:31.9.0.58"
+    compileOnly "maven.modrinth:nfn13YXA:rKsAE6bX"
 
-    modCompileOnly "curse.maven:cobblemon-shadowed-hearts-1438842:7577271"
-    modCompileOnly "curse.maven:special-model-loader-782421:5744313"
-    modCompileOnly "curse.maven:forge-config-api-port-547434:7213608"
+    def megaShowdownJar = providers.gradleProperty('megaShowdownJar')
+        .orElse(providers.environmentVariable('MEGASHOWDOWN_JAR'))
+        .orNull
+    if (megaShowdownJar != null) {
+        def megaJarFile = file(megaShowdownJar)
+        if (!megaJarFile.isFile()) {
+            throw new GradleException("megaShowdownJar does not exist: ${megaJarFile}")
+        }
+        compileOnly files(megaJarFile)
+        runtimeOnly files(megaJarFile)
+    }
+
     runtimeOnly "com.electronwill.night-config:core:3.8.4"
     runtimeOnly "com.electronwill.night-config:toml:3.8.4"
     runtimeOnly "de.javagl:obj:0.4.0"
     runtimeOnly "org.xerial:sqlite-jdbc:3.53.0.0"
-
-    modCompileOnly "mezz.jei:jei-1.21.1-fabric-api:19.27.0.340"
-    modRuntimeOnly "mezz.jei:jei-1.21.1-fabric:19.27.0.340"
-
-    modCompileOnly "me.shedaniel:RoughlyEnoughItems-api-fabric:16.0.799"
-    modCompileOnly "me.shedaniel:RoughlyEnoughItems-default-plugin-fabric:16.0.799"
-    // modRuntimeOnly "me.shedaniel:RoughlyEnoughItems-fabric:16.0.799"
-
-    modCompileOnly "dev.emi:emi-fabric:1.1.22+1.21.1:api"
-    // modRuntimeOnly "dev.emi:emi-fabric:1.1.22+1.21.1"
-
-    common(project(path: ':common', configuration: 'namedElements')) { transitive = false }
-    shadowBundle project(path: ':common', configuration: 'transformProductionFabric')
 }
 
 processResources {
-    var replaceProperties = [
+    dependsOn ':common:processResources'
+    def props = [
         display_name: rootProject.display_name,
         description: rootProject.mod_description,
         archives_name: rootProject.archives_name,
@@ -90,21 +83,13 @@ processResources {
         cobblemon_version: rootProject.cobblemon_dependency,
         geckolib_version: rootProject.geckolib_dependency
     ]
-    inputs.properties replaceProperties
-
+    inputs.properties props
     filesMatching('fabric.mod.json') {
-        expand  replaceProperties
+        expand props
     }
 }
 
-shadowJar {
-    exclude "architectury.common.json"
-
-    configurations = [project.configurations.shadowBundle]
-    archiveClassifier = 'dev-shadow'
-}
-
-remapJar {
-    injectAccessWidener = true
-    inputFile.set shadowJar.archiveFile
+tasks.named('jar') {
+    dependsOn project(':common').tasks.named('classes')
+    from project(':common').sourceSets.main.output.classesDirs
 }

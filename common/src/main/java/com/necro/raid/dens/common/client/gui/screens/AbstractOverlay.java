@@ -2,7 +2,7 @@ package com.necro.raid.dens.common.client.gui.screens;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.necro.raid.dens.common.client.gui.buttons.AbstractRaidButton;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
@@ -10,7 +10,7 @@ import java.util.List;
 public abstract class AbstractOverlay {
     public AbstractOverlay() {}
 
-    public void render(GuiGraphics guiGraphics, int x, int y, float partialTick) {}
+    public void render(GuiGraphicsExtractor guiGraphics, int x, int y, float partialTick) {}
 
     public List<AbstractRaidButton> getButtons() {
         return List.of();

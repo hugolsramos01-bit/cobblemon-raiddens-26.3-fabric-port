@@ -9,7 +9,7 @@ import dev.emi.emi.api.EmiRegistry;
 import dev.emi.emi.api.recipe.EmiInfoRecipe;
 import dev.emi.emi.api.stack.EmiStack;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
@@ -24,7 +24,7 @@ public class RaidDensEMIPlugin implements EmiPlugin {
         registry.addRecipe(new EmiInfoRecipe(
             List.of(EmiStack.of(stack)),
             List.of(Component.translatable("xei.cobblemonraiddens.raid_shard")),
-            ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "/raid_shard")
+            Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "/raid_shard")
         ));
     }
 }

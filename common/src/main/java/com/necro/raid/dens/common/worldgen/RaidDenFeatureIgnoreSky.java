@@ -1,13 +1,30 @@
 package com.necro.raid.dens.common.worldgen;
 
 import com.necro.raid.dens.common.blocks.BlockTags;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.feature.Feature;
 
 public class RaidDenFeatureIgnoreSky extends RaidDenFeature {
+    public static final MapCodec<RaidDenFeatureIgnoreSky> CODEC = RecordCodecBuilder.mapCodec(instance -> instance
+        .group(BlockState.CODEC.fieldOf("state").forGetter(feature -> feature.blockState))
+        .apply(instance, RaidDenFeatureIgnoreSky::new));
+
+    public RaidDenFeatureIgnoreSky(BlockState blockState) {
+        super(blockState);
+    }
+
     @Override
-    protected BlockPos checkAdditionalRequirements(WorldGenLevel level, BlockPos blockPos) {
+    public MapCodec<? extends Feature> codec() {
+        return CODEC;
+    }
+
+    @Override
+    protected BlockPos checkAdditionalRequirements(LevelAccessor level, BlockPos blockPos) {
         BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos(blockPos.getX(), blockPos.getY(), blockPos.getZ());
         BlockPos targetPos = findFirstAirBlockAboveGround(level, mutableBlockPos);
         if (targetPos == null) return null;

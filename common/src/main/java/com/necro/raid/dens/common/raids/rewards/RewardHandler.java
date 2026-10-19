@@ -14,12 +14,13 @@ import com.necro.raid.dens.common.network.RaidDenNetworkMessages;
 import com.necro.raid.dens.common.raids.helpers.RaidHelper;
 import com.necro.raid.dens.common.registry.RaidRegistry;
 import com.necro.raid.dens.common.util.ComponentUtils;
-import net.minecraft.advancements.CriteriaTriggers;
+import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -36,7 +37,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 public class RewardHandler {
-    private final ResourceLocation raidBossId;
+    private final Identifier raidBossId;
     private final CompoundTag serializedPokemonReward;
 
     private RaidBoss raidBoss;
@@ -53,7 +54,7 @@ public class RewardHandler {
         this.catchRate = catchRate;
     }
 
-    public RewardHandler(ResourceLocation raidBossId, UUID playerUUID, @Nullable CompoundTag pokemonReward, float catchRate) {
+    public RewardHandler(Identifier raidBossId, UUID playerUUID, @Nullable CompoundTag pokemonReward, float catchRate) {
         this.raidBossId = raidBossId;
         this.serializedPokemonReward = pokemonReward;
         this.raidBoss = null;
@@ -68,7 +69,7 @@ public class RewardHandler {
             String speciesName = ((TranslatableContents) boss.getDisplaySpecies().getTranslatedName().getContents()).getKey();
             RaidDenNetworkMessages.REWARD_PACKET.accept(player, this.catchRate, speciesName);
             RaidHelper.REWARD_QUEUE.put(player.getUUID(), this);
-        }, player.getServer());
+        }, player.level().getServer());
     }
 
     public CompletableFuture<Boolean> givePokemonToPlayer(ServerPlayer player) {
@@ -80,7 +81,7 @@ public class RewardHandler {
             boolean success = true;
             if (this.pokemonReward != null) {
                 if (!(player.getMainHandItem().getItem() instanceof PokeBallItem pokeBallItem)) {
-                    player.displayClientMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.reward.reward_not_pokeball"), true);
+                    player.sendOverlayMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.reward.reward_not_pokeball"));
                     return false;
                 }
                 success = this.checkCatchingCharm(player);
@@ -91,16 +92,16 @@ public class RewardHandler {
                     PlayerExtensionsKt.party(player).add(this.pokemonReward);
                     player.getMainHandItem().consume(1, player);
                     RaidDenCriteriaTriggers.triggerRaidShiny(player, this.pokemonReward);
-                    player.displayClientMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.reward.reward_pokemon"), true);
-                    player.playNotifySound(SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(Cobblemon.MODID, "poke_ball.capture_succeeded")), SoundSource.PLAYERS, 1F,1F);
+                    player.sendOverlayMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.reward.reward_pokemon"));
+                    player.level().playSound(player, player.blockPosition(), SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(Cobblemon.MODID, "poke_ball.capture_succeeded")), SoundSource.PLAYERS, 1F, 1F);
                 }
                 else {
-                    player.displayClientMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.reward.failed_catch_rate"), true);
+                    player.sendOverlayMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.reward.failed_catch_rate"));
                 }
             }
 
             return this.giveItemToPlayer(player, !success).join();
-        }, player.getServer());
+        }, player.level().getServer());
     }
 
     private boolean checkCatchingCharm(ServerPlayer player) {
@@ -120,18 +121,18 @@ public class RewardHandler {
         return this.raidBoss(boss -> {
             ItemStack raidPouch = this.buildRaidPouch(boss, applyBonus);
             if (raidPouch == null) {
-                player.displayClientMessage(ComponentUtils.getErrorMessage("error.cobblemonraiddens.raid_boss_not_found"), true);
+                player.sendOverlayMessage(ComponentUtils.getErrorMessage("error.cobblemonraiddens.raid_boss_not_found"));
                 return true;
             }
 
             if (!player.getInventory().add(raidPouch)) {
-                ItemEntity itemEntity = player.drop(raidPouch, false);
+                ItemEntity itemEntity = player.drop(raidPouch, false, net.minecraft.util.Prediction.SERVER_ONLY);
                 if (itemEntity == null) return true;
                 itemEntity.setNoPickUpDelay();
                 itemEntity.setTarget(player.getUUID());
             }
             return true;
-        }, player.getServer());
+        }, player.level().getServer());
     }
 
     private ItemStack buildRaidPouch(RaidBoss boss, boolean applyBonus) {
@@ -149,7 +150,7 @@ public class RewardHandler {
     public CompoundTag serialize(HolderLookup.Provider provider) {
         CompoundTag tag = new CompoundTag();
         tag.putString("raid_boss", this.raidBossId.toString());
-        tag.putUUID("player", this.playerUUID);
+        tag.putString("player", this.playerUUID.toString());
         if (this.serializedPokemonReward != null) {
             tag.put("pokemon_reward", this.serializedPokemonReward);
         }
@@ -162,11 +163,11 @@ public class RewardHandler {
 
     @SuppressWarnings("unused")
     public static RewardHandler deserialize(CompoundTag tag, HolderLookup.Provider provider) {
-        ResourceLocation raidBossId = ResourceLocation.parse(tag.getString("raid_boss"));
-        UUID playerUUID = tag.getUUID("player");
-        CompoundTag pokemonReward = null;
-        if (tag.contains("pokemon_reward")) pokemonReward = tag.getCompound("cached_reward");
-        float catchRate = tag.getFloat("catch_rate");
+        Identifier raidBossId = Identifier.parse(tag.getStringOr("raid_boss", ""));
+        UUID playerUUID = tag.getString("player").map(UUID::fromString)
+            .orElseGet(() -> tag.getIntArray("player").map(UUIDUtil::uuidFromIntArray).orElseThrow());
+        CompoundTag pokemonReward = tag.getCompound("pokemon_reward").orElse(null);
+        float catchRate = tag.getFloatOr("catch_rate", 0.0F);
         return new RewardHandler(raidBossId, playerUUID, pokemonReward, catchRate);
     }
 

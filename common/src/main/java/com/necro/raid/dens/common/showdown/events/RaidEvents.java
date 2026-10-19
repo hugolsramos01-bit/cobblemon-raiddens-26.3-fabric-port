@@ -9,7 +9,7 @@ import com.necro.raid.dens.common.raids.RaidInstance;
 import com.necro.raid.dens.common.raids.scripts.triggers.RaidTrigger;
 import com.necro.raid.dens.common.raids.scripts.triggers.TurnTrigger;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -110,7 +110,7 @@ public class RaidEvents {
         }
     }
 
-    public record PlaySoundRaidEvent(ResourceLocation sound, boolean isMusic) implements BroadcastingRaidEvent {
+    public record PlaySoundRaidEvent(Identifier sound, boolean isMusic) implements BroadcastingRaidEvent {
         @Override
         public void broadcast(RaidInstance raid, Collection<ServerPlayer> players) {
             if (this.isMusic) CobblemonNetwork.sendPacketToPlayers(players, new BattleMusicPacket(this.sound, 1F, 1F, true));
@@ -125,7 +125,7 @@ public class RaidEvents {
         @Override
         public void broadcast(RaidInstance raid, Collection<ServerPlayer> players) {
             if (players.isEmpty()) return;
-            MinecraftServer server = ((ServerPlayer) players.toArray()[0]).getServer();
+            MinecraftServer server = players.iterator().next().level().getServer();
             if (server == null) return;
             if ("player".equalsIgnoreCase(this.target) || "players".equalsIgnoreCase(this.target)) {
                 for (ServerPlayer player : players) {

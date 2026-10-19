@@ -196,7 +196,7 @@
               "function": "minecraft:set_count"
             }
           ],
-          "name": "minecraft:air"
+          "name": "minecraft:paper"
         }
       ],
       "rolls": 1.0
@@ -226,7 +226,7 @@
               "function": "minecraft:set_count"
             }
           ],
-          "name": "minecraft:air"
+          "name": "minecraft:paper"
         }
       ],
       "rolls": 1.0
@@ -256,7 +256,7 @@
               "function": "minecraft:set_count"
             }
           ],
-          "name": "minecraft:air"
+          "name": "minecraft:paper"
         }
       ],
       "rolls": 1.0
@@ -286,7 +286,7 @@
               "function": "minecraft:set_count"
             }
           ],
-          "name": "minecraft:air",
+          "name": "minecraft:paper",
           "weight": 9
         },
         {

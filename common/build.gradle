@@ -1,5 +1,6 @@
 architectury {
     common rootProject.enabled_platforms.split(',')
+    compileOnly()
 }
 
 loom {
@@ -24,42 +25,42 @@ repositories {
 }
 
 dependencies {
-    modImplementation "net.fabricmc:fabric-loader:$rootProject.fabric_loader_version"
-    modImplementation "software.bernie.geckolib:geckolib-common-$rootProject.geckolib_version"
-    modImplementation "com.cobblemon:mod:$rootProject.cobblemon_version"
-    modCompileOnly "com.cobblemon:mod:1.7.2+1.21.1"
-    modApi "com.bedrockk:molang:1.1.20"
-    modCompileOnly(libs.graal.core)
+    compileOnly "net.fabricmc:fabric-loader:$rootProject.fabric_loader_version"
+    compileOnly "com.geckolib:geckolib-common-$rootProject.minecraft_version:$rootProject.geckolib_version"
+    compileOnly "com.cobblemon:mod:$rootProject.cobblemon_version:dev"
+    compileOnly "com.bedrockk:molang:1.1.20"
+    compileOnly(libs.graal.core)
 
-    modCompileOnly "com.terraformersmc:modmenu:11.0.3"
-    modCompileOnly "maven.modrinth:jade:$rootProject.jade_version+neoforge"
-    modCompileOnly "mcp.mobius.waila:wthit-api:mojmap-$rootProject.wthit_version"
-    modCompileOnly "curse.maven:irisshaders-455508:6213635"
+    compileOnly "com.terraformersmc:modmenu:21.0.0"
+    compileOnly "maven.modrinth:jade:$rootProject.jade_version+fabric"
+    compileOnly "mcp.mobius.waila:wthit-api:mojmap-$rootProject.wthit_version"
+    compileOnly "curse.maven:irisshaders-455508:6213635"
 
-    modCompileOnly(files "libs/CobblemonSizeVariationFabric-1.4.0+1.7.0.jar")
-    modCompileOnly "curse.maven:cobbledollars-859232:6604561"
-    modCompileOnly "curse.maven:radical-cobblemon-trainers-api-1152792:8876927"
-    modCompileOnly "curse.maven:cobblemon-vocalized-1476578:7710117"
+    compileOnly(files "libs/CobblemonSizeVariationFabric-1.4.0+1.7.0.jar")
+    compileOnly "curse.maven:cobbledollars-859232:6604561"
+    compileOnly "curse.maven:radical-cobblemon-trainers-api-1152792:8876927"
+    compileOnly "curse.maven:cobblemon-vocalized-1476578:7710117"
 
-    modRuntimeOnly "io.wispforest:accessories-common:1.1.0-beta.52+1.21.1"
-    modCompileOnly "curse.maven:cobblemon-mega-showdown-1189523:8870188"
-    modCompileOnly "dev.architectury:architectury:13.0.8"
+    compileOnly "io.wispforest:accessories-fabric:1.4.3-beta+26.3"
+    compileOnly "curse.maven:cobblemon-mega-showdown-1189523:8870188"
+    compileOnly "dev.architectury:architectury:22.0.5"
 
-    modCompileOnly "curse.maven:cobblemon-shadowed-hearts-1438842:7577271"
+    compileOnly "curse.maven:cobblemon-shadowed-hearts-1438842:7577271"
 
-    modCompileOnly "mezz.jei:jei-1.21.1-common-api:19.27.0.340"
+    compileOnly "mezz.jei:jei-26.3-common-api:31.9.0.58"
 
-    modCompileOnly "me.shedaniel:RoughlyEnoughItems-api:16.0.799"
-    modCompileOnly "me.shedaniel:RoughlyEnoughItems-default-plugin:16.0.799"
+    compileOnly "maven.modrinth:nfn13YXA:rKsAE6bX"
 
-    compileOnly "dev.emi:emi-xplat-mojmap:1.1.22+1.21.1:api"
+    // EMI has no Minecraft 26.3 artifact yet. Its integration source is retained,
+    // but excluded from compilation and discovery until a compatible API is released.
 
-    include(modApi "me.shedaniel.cloth:cloth-config:$rootProject.cloth_config_version")
+    compileOnly "maven.modrinth:cloth-config:$rootProject.cloth_config_version"
 }
 
 sourceSets {
     main {
         resources.srcDir "src/main/generated"
         resources.exclude ".cache"
+        java.exclude "com/necro/raid/dens/common/compat/emi/**"
     }
 }

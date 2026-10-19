@@ -3,7 +3,7 @@ package com.necro.raid.dens.common.raids.moves;
 import com.cobblemon.mod.common.api.moves.*;
 import com.cobblemon.mod.common.pokemon.FormData;
 import com.necro.raid.dens.common.CobblemonRaidDens;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.HashSet;
@@ -11,8 +11,8 @@ import java.util.List;
 import java.util.Set;
 
 public class RaidMovesetBuilder implements MovesetBuilder {
-    private static final ResourceLocation TYPE = ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raid_custom");
-    private ResourceLocation id = TYPE;
+    private static final Identifier TYPE = Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raid_custom");
+    private Identifier id = TYPE;
 
     private final List<String> slot1;
     private final List<String> slot2;
@@ -35,17 +35,17 @@ public class RaidMovesetBuilder implements MovesetBuilder {
     }
 
     @Override
-    public @NotNull ResourceLocation getId() {
+    public @NotNull Identifier getId() {
         return this.id;
     }
 
     @Override
-    public void setId(@NotNull ResourceLocation id) {
+    public void setId(@NotNull Identifier id) {
         this.id = id;
     }
 
     @Override
-    public @NotNull ResourceLocation getType() {
+    public @NotNull Identifier getType() {
         return TYPE;
     }
 

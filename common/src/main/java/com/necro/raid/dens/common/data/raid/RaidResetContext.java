@@ -38,9 +38,9 @@ public record RaidResetContext(long gameTime, long systemTime, long globalCycle)
     }
 
     public static RaidResetContext load(CompoundTag compoundTag) {
-        long gameTime = compoundTag.getLong("game_time");
-        long systemTime = compoundTag.getLong("system_time");
-        long globalCycle = compoundTag.getLong("global_cycle");
+        long gameTime = compoundTag.getLongOr("game_time", 0L);
+        long systemTime = compoundTag.getLongOr("system_time", 0L);
+        long globalCycle = compoundTag.getLongOr("global_cycle", 0L);
         return new RaidResetContext(gameTime, systemTime, globalCycle);
     }
 }

@@ -44,7 +44,7 @@ public record RaidHealInstruction(BattleActor actor, BattleMessage publicMessage
                 else if (this.privateMessage.hasOptionalArgument("wisher")) {
                     String name = this.privateMessage.optionalArgument("wisher");
                     assert name != null;
-                    String showdownId = name.toLowerCase(Locale.ROOT).replace(ShowdownIdentifiable.Companion.getREGEX$common().getPattern(), "");
+                    String showdownId = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "");
                     BattlePokemon wisher = this.actor.getPokemonList().stream().filter(pokemon -> pokemon.getEffectedPokemon().showdownId().equals(showdownId)).findFirst().orElse(null);
                     lang = LocalizationUtilsKt.battleLang("heal.wish", wisher != null ? wisher.getName() : this.actor.nameOwned(name));
                 }

@@ -11,13 +11,13 @@ import com.necro.raid.dens.common.util.IRaidBattle;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 public record UseCheerPacket(CheerBagItem.CheerType cheerType) implements CustomPacketPayload, ServerPacket {
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "use_cheer");
+    public static final Identifier ID = Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "use_cheer");
     public static final Type<UseCheerPacket> PACKET_TYPE = new Type<>(ID);
     public static final StreamCodec<FriendlyByteBuf, UseCheerPacket> CODEC = StreamCodec.ofMember(UseCheerPacket::write, UseCheerPacket::read);
 
@@ -45,8 +45,8 @@ public record UseCheerPacket(CheerBagItem.CheerType cheerType) implements Custom
             case HEAL -> ModItems.HEAL_CHEER.value();
         };
         ItemStack cheer = null;
-        for (int i = 0; i < player.getInventory().items.size(); i++) {
-            ItemStack itemStack = player.getInventory().items.get(i);
+        for (int i = 0; i < player.getInventory().getNonEquipmentItems().size(); i++) {
+            ItemStack itemStack = player.getInventory().getNonEquipmentItems().get(i);
             if (itemStack.is(cheerItem)) {
                 cheer = itemStack;
                 break;

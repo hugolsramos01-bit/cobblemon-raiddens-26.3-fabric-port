@@ -1,9 +1,8 @@
 package com.necro.raid.dens.common.loot.condition;
 
-import net.minecraft.core.Holder;
-import net.minecraft.world.level.storage.loot.predicates.LootItemConditionType;
+import com.mojang.serialization.MapCodec;
 
 public class RaidLootConditions {
-    public static Holder<LootItemConditionType> RAID_POUCH_CONDITION;
-    public static Holder<LootItemConditionType> BONUS_LOOT_CONDITION;
+    public static MapCodec<RaidPouchCondition> RAID_POUCH_CONDITION;
+    public static MapCodec<BonusLootCondition> BONUS_LOOT_CONDITION;
 }

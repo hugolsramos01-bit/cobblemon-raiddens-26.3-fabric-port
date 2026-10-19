@@ -81,10 +81,10 @@ public class RaidUtils {
         if (level == null) return;
 
         ((IRaidTeleporter) player).crd_setHomePos(player.position());
-        ((IRaidTeleporter) player).crd_setHomeLevel(player.level().dimension().location());
+        ((IRaidTeleporter) player).crd_setHomeLevel(player.level().dimension().identifier());
 
         Vec3 playerPos = region.getPlayerPos();
-        player.teleportTo(level, playerPos.x, playerPos.y, playerPos.z, new HashSet<>(), 180f, 0f);
+        player.teleportTo(level, playerPos.x, playerPos.y, playerPos.z, new HashSet<>(), 180f, 0f, false);
     }
 
     public static void teleportPlayerSafe(ServerPlayer player, ServerLevel level, Vec3 targetPos, float yaw, float pitch) {
@@ -92,7 +92,7 @@ public class RaidUtils {
             if (pokemon.getState() instanceof ActivePokemonState && !(pokemon.getState() instanceof ShoulderedState)) pokemon.recall();
         });
 
-        player.teleportTo(level, targetPos.x(), targetPos.y(), targetPos.z(), new HashSet<>(), yaw, pitch);
+        player.teleportTo(level, targetPos.x(), targetPos.y(), targetPos.z(), new HashSet<>(), yaw, pitch, false);
     }
 
     public static void leaveRaid(Player player) {
@@ -108,7 +108,7 @@ public class RaidUtils {
             return;
         }
 
-        ServerLevel level = ModDimensions.getRaidDimension(player.getServer());
+        ServerLevel level = ModDimensions.getRaidDimension(player.level().getServer());
         if (level == null) return;
 
         RaidInstance instance = RaidHelper.ACTIVE_RAIDS.get(raid);
@@ -128,7 +128,7 @@ public class RaidUtils {
         if (items > 0 && isRaidDimension(player.level())) return;
 
         instance.removePlayer((ServerPlayer) player);
-        instance.closeRaid(player.getServer());
+        instance.closeRaid(player.level().getServer());
 
         PokemonEntity entity = instance.getBossEntity();
         if (!entity.isRemoved()) ((IRaidAccessor) entity).crd_flagForRemoval();

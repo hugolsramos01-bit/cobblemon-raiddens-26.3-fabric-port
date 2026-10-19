@@ -5,12 +5,12 @@ import com.cobblemon.mod.common.api.mark.Marks;
 import com.google.gson.*;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.lang.reflect.Type;
 
 public class MarkAdapter implements JsonSerializer<Mark>, JsonDeserializer<Mark> {
-    private static final Codec<Mark> CODEC = ResourceLocation.CODEC.xmap(Marks::getByIdentifier, Mark::getIdentifier);
+    private static final Codec<Mark> CODEC = Identifier.CODEC.xmap(Marks::getByIdentifier, Mark::getIdentifier);
 
     @Override
     public JsonElement serialize(Mark src, Type typeOfSrc, JsonSerializationContext context) {

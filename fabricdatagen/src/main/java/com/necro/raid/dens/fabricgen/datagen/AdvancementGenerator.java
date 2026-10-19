@@ -1,7 +1,6 @@
 package com.necro.raid.dens.fabricgen.datagen;
 
 import com.cobblemon.mod.common.CobblemonItems;
-import com.github.yajatkaul.mega_showdown.item.MegaShowdownItems;
 import com.necro.raid.dens.common.CobblemonRaidDens;
 import com.necro.raid.dens.common.advancements.RaidFeatureTrigger;
 import com.necro.raid.dens.common.advancements.RaidTierTrigger;
@@ -37,7 +36,7 @@ public class AdvancementGenerator extends FabricAdvancementProvider {
         ItemStack display = new ItemStack(FabricBlocks.RAID_CRYSTAL_BLOCK);
 
         AdvancementHolder joinRaidDenAdvancement = Advancement.Builder.advancement()
-            .display(
+            .rootDisplay(
                 display,
                 Component.translatable("advancement.cobblemonraiddens.join_raid.title"),
                 Component.translatable("advancement.cobblemonraiddens.join_raid.description"),
@@ -53,7 +52,6 @@ public class AdvancementGenerator extends FabricAdvancementProvider {
                 CobblemonItems.STAR_SWEET,
                 Component.translatable("advancement.cobblemonraiddens.raid_shiny.title"),
                 Component.translatable("advancement.cobblemonraiddens.raid_shiny.description"),
-                ResourceLocation.withDefaultNamespace("textures/gui/advancements/backgrounds/adventure.png"),
                 AdvancementType.CHALLENGE,
                 true, false, true
             )
@@ -68,7 +66,6 @@ public class AdvancementGenerator extends FabricAdvancementProvider {
                 tierOneStack,
                 Component.translatable("advancement.cobblemonraiddens.tier_one.title"),
                 Component.translatable("advancement.cobblemonraiddens.tier_one.description"),
-                ResourceLocation.withDefaultNamespace("textures/gui/advancements/backgrounds/adventure.png"),
                 AdvancementType.GOAL,
                 true, false, false
             )
@@ -83,7 +80,6 @@ public class AdvancementGenerator extends FabricAdvancementProvider {
                 tierTwoStack,
                 Component.translatable("advancement.cobblemonraiddens.tier_two.title"),
                 Component.translatable("advancement.cobblemonraiddens.tier_two.description"),
-                ResourceLocation.withDefaultNamespace("textures/gui/advancements/backgrounds/adventure.png"),
                 AdvancementType.GOAL,
                 true, false, false
             )
@@ -98,7 +94,6 @@ public class AdvancementGenerator extends FabricAdvancementProvider {
                 tierThreeStack,
                 Component.translatable("advancement.cobblemonraiddens.tier_three.title"),
                 Component.translatable("advancement.cobblemonraiddens.tier_three.description"),
-                ResourceLocation.withDefaultNamespace("textures/gui/advancements/backgrounds/adventure.png"),
                 AdvancementType.GOAL,
                 true, false, false
             )
@@ -113,7 +108,6 @@ public class AdvancementGenerator extends FabricAdvancementProvider {
                 tierFourStack,
                 Component.translatable("advancement.cobblemonraiddens.tier_four.title"),
                 Component.translatable("advancement.cobblemonraiddens.tier_four.description"),
-                ResourceLocation.withDefaultNamespace("textures/gui/advancements/backgrounds/adventure.png"),
                 AdvancementType.GOAL,
                 true, false, false
             )
@@ -128,7 +122,6 @@ public class AdvancementGenerator extends FabricAdvancementProvider {
                 tierFiveStack,
                 Component.translatable("advancement.cobblemonraiddens.tier_five.title"),
                 Component.translatable("advancement.cobblemonraiddens.tier_five.description"),
-                ResourceLocation.withDefaultNamespace("textures/gui/advancements/backgrounds/adventure.png"),
                 AdvancementType.GOAL,
                 true, false, false
             )
@@ -143,7 +136,6 @@ public class AdvancementGenerator extends FabricAdvancementProvider {
                 tierSixStack,
                 Component.translatable("advancement.cobblemonraiddens.tier_six.title"),
                 Component.translatable("advancement.cobblemonraiddens.tier_six.description"),
-                ResourceLocation.withDefaultNamespace("textures/gui/advancements/backgrounds/adventure.png"),
                 AdvancementType.CHALLENGE,
                 true, false, true
             )
@@ -156,7 +148,6 @@ public class AdvancementGenerator extends FabricAdvancementProvider {
                 display,
                 Component.translatable("advancement.cobblemonraiddens.tier_seven.title"),
                 Component.translatable("advancement.cobblemonraiddens.tier_seven.description"),
-                ResourceLocation.withDefaultNamespace("textures/gui/advancements/backgrounds/adventure.png"),
                 AdvancementType.CHALLENGE,
                 true, false, true
             )
@@ -166,10 +157,9 @@ public class AdvancementGenerator extends FabricAdvancementProvider {
 
         AdvancementHolder teraRaidAchievement = Advancement.Builder.advancement()
             .display(
-                MegaShowdownItems.TERA_ORB.get(),
+                display,
                 Component.translatable("advancement.cobblemonraiddens.raid_tera.title"),
                 Component.translatable("advancement.cobblemonraiddens.raid_tera.description"),
-                ResourceLocation.withDefaultNamespace("textures/gui/advancements/backgrounds/adventure.png"),
                 AdvancementType.GOAL,
                 true, false, true
             )
@@ -179,10 +169,9 @@ public class AdvancementGenerator extends FabricAdvancementProvider {
 
         AdvancementHolder dynamaxRaidAchievement = Advancement.Builder.advancement()
             .display(
-                MegaShowdownItems.DYNAMAX_BAND.get(),
+                display,
                 Component.translatable("advancement.cobblemonraiddens.raid_dynamax.title"),
                 Component.translatable("advancement.cobblemonraiddens.raid_dynamax.description"),
-                ResourceLocation.withDefaultNamespace("textures/gui/advancements/backgrounds/adventure.png"),
                 AdvancementType.GOAL,
                 true, false, true
             )
@@ -192,10 +181,9 @@ public class AdvancementGenerator extends FabricAdvancementProvider {
 
         Advancement.Builder.advancement()
             .display(
-                MegaShowdownItems.MEGA_STONE.get(),
+                display,
                 Component.translatable("advancement.cobblemonraiddens.raid_mega.title"),
                 Component.translatable("advancement.cobblemonraiddens.raid_mega.description"),
-                ResourceLocation.withDefaultNamespace("textures/gui/advancements/backgrounds/adventure.png"),
                 AdvancementType.GOAL,
                 true, false, true
             )
@@ -208,7 +196,6 @@ public class AdvancementGenerator extends FabricAdvancementProvider {
                 ModItems.HEAL_CHEER.value(),
                 Component.translatable("advancement.cobblemonraiddens.great_friend.title"),
                 Component.translatable("advancement.cobblemonraiddens.great_friend.description"),
-                ResourceLocation.withDefaultNamespace("textures/gui/advancements/backgrounds/adventure.png"),
                 AdvancementType.TASK,
                 true, false, false
             )
@@ -228,7 +215,6 @@ public class AdvancementGenerator extends FabricAdvancementProvider {
                 raidShard,
                 Component.translatable("advancement.cobblemonraiddens.raid_shard_charge.title"),
                 Component.translatable("advancement.cobblemonraiddens.raid_shard_charge.description"),
-                ResourceLocation.withDefaultNamespace("textures/gui/advancements/backgrounds/adventure.png"),
                 AdvancementType.TASK,
                 true, false, false
             )

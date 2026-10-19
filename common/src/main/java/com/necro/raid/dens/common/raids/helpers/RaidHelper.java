@@ -8,18 +8,27 @@ import com.necro.raid.dens.common.raids.RaidState;
 import com.necro.raid.dens.common.raids.RequestHandler;
 import com.necro.raid.dens.common.raids.rewards.RewardHandler;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.*;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
 
 public class RaidHelper extends SavedData {
     public static RaidHelper INSTANCE;
+    private static HolderLookup.Provider REGISTRY_ACCESS;
+    private static final SavedDataType<RaidHelper> TYPE = new SavedDataType<>(
+        net.minecraft.resources.Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raid_data"),
+        RaidHelper::create,
+        CompoundTag.CODEC.xmap(tag -> RaidHelper.load(tag, null), helper -> helper.save(new CompoundTag(), REGISTRY_ACCESS)),
+        null
+    );
     private static final RaidResetContext INITIAL_GLOBAL_RESET = new RaidResetContext(0, 0, 0);
 
     public static final Map<UUID, RaidInstance> ACTIVE_RAIDS = new HashMap<>();
@@ -135,56 +144,58 @@ public class RaidHelper extends SavedData {
     }
 
     public static void initHelper(MinecraftServer server) {
-        INSTANCE = server.overworld().getDataStorage().computeIfAbsent(RaidHelper.type(),  CobblemonRaidDens.MOD_ID);
+        REGISTRY_ACCESS = server.registryAccess();
+        INSTANCE = server.overworld().getDataStorage().computeIfAbsent(TYPE);
         INSTANCE.setDirty();
     }
 
     public static RaidHelper load(CompoundTag compoundTag, HolderLookup.Provider provider) {
         RaidHelper data = create();
 
-        ListTag clearedRaids = compoundTag.getList("cleared_raids", Tag.TAG_COMPOUND);
+        ListTag clearedRaids = compoundTag.getListOrEmpty("cleared_raids");
         for (Tag t : clearedRaids) {
             CompoundTag entry = (CompoundTag) t;
-            String uuid = entry.getString("uuid");
+            String uuid = entry.getStringOr("uuid", "");
             if (uuid.isEmpty()) continue;
 
             Set<UUID> players = new HashSet<>();
-            ListTag uuidList = entry.getList("players", Tag.TAG_INT_ARRAY);
+            ListTag uuidList = entry.getListOrEmpty("players");
             for (Tag uuidTag : uuidList) {
-                players.add(NbtUtils.loadUUID(uuidTag));
+                if (uuidTag instanceof IntArrayTag intArrayTag) players.add(UUIDUtil.uuidFromIntArray(intArrayTag.getAsIntArray()));
+                else if (uuidTag instanceof StringTag stringTag) stringTag.asString().ifPresent(value -> players.add(UUID.fromString(value)));
             }
             data.CLEARED_RAIDS.put(UUID.fromString(uuid), players);
         }
 
-        ListTag raidCloseQueue = compoundTag.getList("raid_close_queue", Tag.TAG_COMPOUND);
+        ListTag raidCloseQueue = compoundTag.getListOrEmpty("raid_close_queue");
         for (Tag t : raidCloseQueue) {
             CompoundTag entry = (CompoundTag) t;
-            String uuid = entry.getString("uuid");
+            String uuid = entry.getStringOr("uuid", "");
             if (uuid.isEmpty()) continue;
-            RaidState state = RaidState.fromString(entry.getString("state"));
+            RaidState state = RaidState.fromString(entry.getStringOr("state", ""));
 
             data.RAID_CLOSE_QUEUE.put(UUID.fromString(uuid), state);
         }
 
         REWARD_QUEUE.clear();
-        ListTag rewardQueue = compoundTag.getList("reward_queue", Tag.TAG_COMPOUND);
+        ListTag rewardQueue = compoundTag.getListOrEmpty("reward_queue");
         for (Tag t : rewardQueue) {
             CompoundTag entry = (CompoundTag) t;
             try {
                 RewardHandler handler = RewardHandler.deserialize(entry, provider);
-                UUID playerUUID = entry.getUUID("player");
+                UUID playerUUID = entry.getString("player").map(UUID::fromString)
+                    .orElseGet(() -> entry.getIntArray("player").map(UUIDUtil::uuidFromIntArray).orElseThrow());
                 REWARD_QUEUE.put(playerUUID, handler);
             } catch (Exception e) {
                 CobblemonRaidDens.LOGGER.error("Failed to load reward handler", e);
             }
         }
 
-        data.GLOBAL_RESET = RaidResetContext.load(compoundTag.getCompound("global_reset"));
+        data.GLOBAL_RESET = RaidResetContext.load(compoundTag.getCompoundOrEmpty("global_reset"));
 
         return data;
     }
 
-    @Override
     public @NotNull CompoundTag save(@NotNull CompoundTag compoundTag, HolderLookup.@NotNull Provider provider) {
         ListTag clearedRaidsTag = new ListTag();
         for (Map.Entry<UUID, Set<UUID>> entry : CLEARED_RAIDS.entrySet()) {
@@ -193,7 +204,7 @@ public class RaidHelper extends SavedData {
 
             ListTag uuidList = new ListTag();
             for (UUID uuid : entry.getValue()) {
-                uuidList.add(NbtUtils.createUUID(uuid));
+                uuidList.add(new IntArrayTag(UUIDUtil.uuidToIntArray(uuid)));
             }
             e.put("players", uuidList);
 
@@ -223,11 +234,7 @@ public class RaidHelper extends SavedData {
     }
 
     @SuppressWarnings("ConstantConditions")
-    public static Factory<RaidHelper> type() {
-        return new Factory<>(
-            RaidHelper::create,
-            RaidHelper::load,
-            null
-        );
+    public static SavedDataType<RaidHelper> type() {
+        return TYPE;
     }
 }

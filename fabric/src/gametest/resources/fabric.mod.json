@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "cobblemonraiddens_test",
+  "version": "1.0.0",
+  "name": "Cobblemon Raid Dens Game Tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "com.necro.raid.dens.fabric.gametest.RaidDensPortGameTests"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "26.3",
+    "fabric-api": "*",
+    "cobblemonraiddens": "*"
+  }
+}

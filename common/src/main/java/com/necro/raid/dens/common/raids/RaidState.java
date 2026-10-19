@@ -22,7 +22,12 @@ public enum RaidState implements StringRepresentable {
     }
 
     public static RaidState fromString(String name) {
-        try { return valueOf(name); }
-        catch (IllegalArgumentException e) { return NOT_STARTED; }
+        if (name == null) return NOT_STARTED;
+        for (RaidState state : values()) {
+            // Persisted data uses the lowercase serialized id; accept enum names
+            // too so worlds written by older releases remain readable.
+            if (state.id.equalsIgnoreCase(name) || state.name().equalsIgnoreCase(name)) return state;
+        }
+        return NOT_STARTED;
     }
 }

@@ -21,7 +21,7 @@ import com.necro.raid.dens.common.raids.RaidInstance;
 import com.necro.raid.dens.common.util.IRaidBattle;
 import kotlin.Unit;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -73,8 +73,8 @@ public class RaidBoostInstruction implements ActionEffectInstruction {
     }
 
     @Override
-    public @NotNull ResourceLocation getId() {
-        return ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raid_boost");
+    public @NotNull Identifier getId() {
+        return Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raid_boost");
     }
 
     @Override

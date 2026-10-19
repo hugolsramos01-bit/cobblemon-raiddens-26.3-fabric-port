@@ -3,9 +3,9 @@ package com.necro.raid.dens.common.mixins.den;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.necro.raid.dens.common.util.RaidUtils;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.material.LavaFluid;
+import net.minecraft.server.level.ServerLevel;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -20,7 +20,7 @@ public abstract class LavaFluidMixin {
         method = "randomTick",
         at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/material/LavaFluid;hasFlammableNeighbours(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Z")
     )
-    private boolean hasFlammableNeighboursInject(LavaFluid instance, LevelReader levelReader, BlockPos blockPos, @Local(argsOnly = true) Level level) {
+    private boolean hasFlammableNeighboursInject(LavaFluid instance, LevelReader levelReader, BlockPos blockPos, @Local(argsOnly = true) ServerLevel level) {
         if (RaidUtils.isRaidDimension(level)) return false;
         return this.hasFlammableNeighbours(levelReader, blockPos);
     }

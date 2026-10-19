@@ -2,18 +2,18 @@ package com.necro.raid.dens.common.structure;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class RaidDenPool {
     private final boolean replace;
-    private final List<ResourceLocation> dens;
+    private final List<Identifier> dens;
 
-    private ResourceLocation id;
+    private Identifier id;
 
-    private RaidDenPool(boolean replace, List<ResourceLocation> dens) {
+    private RaidDenPool(boolean replace, List<Identifier> dens) {
         this.replace = replace;
         this.dens = new ArrayList<>(dens);
 
@@ -24,15 +24,15 @@ public class RaidDenPool {
         return this.replace;
     }
 
-    public List<ResourceLocation> getDens() {
+    public List<Identifier> getDens() {
         return this.dens;
     }
 
-    public ResourceLocation getId() {
+    public Identifier getId() {
         return this.id;
     }
 
-    public void setId(ResourceLocation id) {
+    public void setId(Identifier id) {
         this.id = id;
     }
 
@@ -44,7 +44,7 @@ public class RaidDenPool {
     public static Codec<RaidDenPool> codec() {
         return RecordCodecBuilder.create(inst -> inst.group(
             Codec.BOOL.optionalFieldOf("replace", false).forGetter(RaidDenPool::getReplace),
-            ResourceLocation.CODEC.listOf().fieldOf("values").forGetter(RaidDenPool::getDens)
+            Identifier.CODEC.listOf().fieldOf("values").forGetter(RaidDenPool::getDens)
         ).apply(inst, RaidDenPool::new));
     }
 }

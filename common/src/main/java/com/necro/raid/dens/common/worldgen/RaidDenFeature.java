@@ -11,46 +11,56 @@ import com.necro.raid.dens.common.data.raid.RaidTier;
 import com.necro.raid.dens.common.data.raid.RaidType;
 import com.necro.raid.dens.common.registry.RaidBucketRegistry;
 import com.necro.raid.dens.common.registry.RaidRegistry;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import kotlin.Pair;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.Feature;
-import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
-import net.minecraft.world.level.levelgen.feature.configurations.BlockStateConfiguration;
-import org.jetbrains.annotations.NotNull;
+import net.minecraft.world.level.LevelAccessor;
 
 import java.util.Arrays;
 
-public class RaidDenFeature extends Feature<BlockStateConfiguration> {
-    public RaidDenFeature() {
-        super(BlockStateConfiguration.CODEC);
+public class RaidDenFeature implements Feature {
+    public static final MapCodec<RaidDenFeature> CODEC = RecordCodecBuilder.mapCodec(instance -> instance
+        .group(BlockState.CODEC.fieldOf("state").forGetter(feature -> feature.blockState))
+        .apply(instance, RaidDenFeature::new));
+
+    protected final BlockState blockState;
+
+    public RaidDenFeature(BlockState blockState) {
+        this.blockState = blockState;
     }
 
     @Override
-    public boolean place(@NotNull FeaturePlaceContext<BlockStateConfiguration> context) {
+    public MapCodec<? extends Feature> codec() {
+        return CODEC;
+    }
+
+    @Override
+    public boolean place(WorldGenLevel level, ChunkGenerator generator, RandomSource random, BlockPos origin) {
         if (!CobblemonRaidDens.CONFIG.enable_spawning) return false;
         else if (Arrays.stream(RaidTier.values()).noneMatch(RaidTier::isPresent)) return false;
         else if (Arrays.stream(RaidType.values()).noneMatch(RaidType::isPresent)) return false;
-        
-        WorldGenLevel level = context.level();
-        BlockState blockState = context.config().state;
 
-        String dimension = level.getLevel().dimension().location().toString();
+        String dimension = level.getLevel().dimension().identifier().toString();
         int chance = CobblemonRaidDens.CONFIG.dimension_spawn_rate.getOrDefault(dimension, 0);
         if (chance < 1) return false;
-        if (level.getRandom().nextInt(chance) != 0) return false;
+        if (random.nextInt(chance) != 0) return false;
 
         if (level.isClientSide()) return false;
-        BlockPos blockPos = this.checkAdditionalRequirements(level, context.origin());
+        BlockPos blockPos = this.checkAdditionalRequirements(level, origin);
         if (blockPos == null) return false;
 
         RaidCycleMode cycleMode = CobblemonRaidDens.CONFIG.cycle_mode;
-        ResourceLocation bucket = null;
-        ResourceLocation location = null;
+        Identifier bucket = null;
+        Identifier location = null;
 
         if (cycleMode == RaidCycleMode.BUCKET) {
             bucket = RaidBucketRegistry.getRandomBucket(level.getRandom(), level.getBiome(blockPos));
@@ -60,7 +70,7 @@ public class RaidDenFeature extends Feature<BlockStateConfiguration> {
         }
 
         if (!RaidRegistry.exists(location)) {
-            location = RaidRegistry.getRandomRaidBoss(context.random(), level.getLevel());
+            location = RaidRegistry.getRandomRaidBoss(random, level.getLevel());
         }
         if (!RaidRegistry.exists(location)) return false;
 
@@ -89,14 +99,14 @@ public class RaidDenFeature extends Feature<BlockStateConfiguration> {
         return true;
     }
 
-    private void handleError(WorldGenLevel level, BlockPos blockPos, ResourceLocation boss) {
+    private void handleError(WorldGenLevel level, BlockPos blockPos, Identifier boss) {
         BlockEntity blockEntity = level.getBlockEntity(blockPos);
         if (!(blockEntity instanceof RaidCrystalBlockEntity crystal)) return;
         if (boss == null || !boss.equals(crystal.getRaidBossLocation())) return;
         level.setBlock(blockPos, crystal.getBlockState().setValue(RaidCrystalBlock.ACTIVE, false), 2);
     }
 
-    protected BlockPos checkAdditionalRequirements(WorldGenLevel level, BlockPos blockPos) {
+    protected BlockPos checkAdditionalRequirements(LevelAccessor level, BlockPos blockPos) {
         if (!level.isEmptyBlock(blockPos)) return null;
         else if (!level.getBlockState(blockPos.below()).isFaceSturdy(level, blockPos.below(), Direction.UP)) return null;
         return blockPos;

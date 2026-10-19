@@ -17,7 +17,7 @@ import com.necro.raid.dens.common.compat.ModCompat;
 import com.necro.raid.dens.common.compat.megashowdown.RaidDensMSDCompat;
 import kotlin.Unit;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -64,8 +64,8 @@ public class ResetPlayerInstruction implements ActionEffectInstruction {
     }
 
     @Override
-    public @NotNull ResourceLocation getId() {
-        return ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "reset_player");
+    public @NotNull Identifier getId() {
+        return Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "reset_player");
     }
 
     @Override

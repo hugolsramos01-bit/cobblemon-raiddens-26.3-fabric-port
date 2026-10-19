@@ -56,17 +56,17 @@ public class RaidJoinHelper {
         if (participant == null) return false;
 
         if (participant.isHost()) {
-            if (sendMessage) player.displayClientMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.raid.already_hosting"), true);
+            if (sendMessage) player.sendOverlayMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.raid.already_hosting"));
         }
         else {
-            if (sendMessage) player.displayClientMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.raid.already_participating"), true);
+            if (sendMessage) player.sendOverlayMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.raid.already_participating"));
         }
         return true;
     }
 
     public static boolean isParticipatingOrInQueue(Player player, boolean sendMessage) {
         if (isInQueue(player)) {
-            if (sendMessage) player.displayClientMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.raid.already_in_queue"), true);
+            if (sendMessage) player.sendOverlayMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.raid.already_in_queue"));
             return true;
         }
         return isParticipating(player, sendMessage);
@@ -116,7 +116,7 @@ public class RaidJoinHelper {
 
         public boolean tick() {
             if (++this.tick > 1200) {
-                this.player.displayClientMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.raid.request_time_out"), true);
+                this.player.sendOverlayMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.raid.request_time_out"));
                 return false;
             }
             return true;

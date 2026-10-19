@@ -8,6 +8,7 @@ import com.necro.raid.dens.common.compat.cobbledollars.RaidDensCobbleDollarsComp
 import com.necro.raid.dens.common.components.ModComponents;
 import com.necro.raid.dens.common.config.TierConfig;
 import com.necro.raid.dens.common.items.ModItems;
+import com.necro.raid.dens.common.items.item.RaidShardItem;
 import com.necro.raid.dens.common.network.RaidDenNetworkMessages;
 import com.necro.raid.dens.common.raids.rewards.RewardHandler;
 import kotlin.Unit;
@@ -66,6 +67,7 @@ public class RaidEvents {
                 ModComponents.RAID_ENERGY.value(),
                 Math.min(raidShard.getOrDefault(ModComponents.RAID_ENERGY.value(), 0) + config.energy(), CobblemonRaidDens.CONFIG.required_energy)
             );
+            RaidShardItem.updateVisualModel(raidShard);
 
             return Unit.INSTANCE;
         });

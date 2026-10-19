@@ -23,10 +23,10 @@ import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.DimensionArgument;
-import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.commands.arguments.coordinates.Vec3Argument;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
 
@@ -91,18 +91,18 @@ public class RaidSpawnCommands {
                 context,
                 Vec3Argument.getVec3(context, "pos"),
                 hasDimensionArg ? DimensionArgument.getDimension(context, "dimension") : null,
-                ResourceLocationArgument.getId(context, "boss"),
+                IdentifierArgument.getId(context, "boss"),
                 true,
                 true,
                 false
             ))
             .then(Commands.literal("boss")
-                .then(addBossOptions(Commands.argument("boss", ResourceLocationArgument.id()).suggests(RaidDenCommands.RAID_BOSSES),
+                .then(addBossOptions(Commands.argument("boss", IdentifierArgument.id()).suggests(RaidDenCommands.RAID_BOSSES),
                     (context, noAI, isInvulnerable, isPersistent) -> spawnBoss(
                         context,
                         Vec3Argument.getVec3(context, "pos"),
                         hasDimensionArg ? DimensionArgument.getDimension(context, "dimension") : null,
-                        ResourceLocationArgument.getId(context, "boss"),
+                        IdentifierArgument.getId(context, "boss"),
                         noAI,
                         isInvulnerable,
                         isPersistent
@@ -123,12 +123,12 @@ public class RaidSpawnCommands {
                 ))
             )
             .then(Commands.literal("bucket")
-                .then(addBossOptions(Commands.argument("bucket", ResourceLocationArgument.id()).suggests(RaidDenCommands.RAID_BUCKETS),
+                .then(addBossOptions(Commands.argument("bucket", IdentifierArgument.id()).suggests(RaidDenCommands.RAID_BUCKETS),
                     (context, noAI, isInvulnerable, isPersistent) -> spawnBossFromBucket(
                         context,
                         Vec3Argument.getVec3(context, "pos"),
                         hasDimensionArg ? DimensionArgument.getDimension(context, "dimension") : context.getSource().getLevel(),
-                        ResourceLocationArgument.getId(context, "bucket"),
+                        IdentifierArgument.getId(context, "bucket"),
                         noAI,
                         isInvulnerable,
                         isPersistent
@@ -155,7 +155,7 @@ public class RaidSpawnCommands {
         register(dispatcher);
     }
 
-    private static int spawnBoss(CommandContext<CommandSourceStack> context, Vec3 vec3, ServerLevel dimension, ResourceLocation location, boolean noAI, boolean isInvulnerable, boolean isPersistent) {
+    private static int spawnBoss(CommandContext<CommandSourceStack> context, Vec3 vec3, ServerLevel dimension, Identifier location, boolean noAI, boolean isInvulnerable, boolean isPersistent) {
         if (RaidUtils.isRaidDimension(dimension)) return 0;
         if (location == null) location = RaidRegistry.getRandomRaidBoss(dimension.getRandom(), dimension);
         if (!RaidRegistry.exists(location)) return 0;
@@ -163,7 +163,7 @@ public class RaidSpawnCommands {
         RaidRegistry.requestRaidBoss(location, boss -> {
             PokemonEntity pokemonEntity = boss.getBossEntity(dimension, null);
             if (noAI) pokemonEntity.setNoAi(true);
-            if (isInvulnerable) pokemonEntity.setInvulnerable(true);
+            if (isInvulnerable) pokemonEntity.setPermanentlyInvulnerable(true);
             if (isPersistent) pokemonEntity.setPersistenceRequired();
 
             ((IRaidAccessor) pokemonEntity).crd_setRaidId(pokemonEntity.getUUID());
@@ -174,7 +174,7 @@ public class RaidSpawnCommands {
             }
             RaidHelper.ACTIVE_RAIDS.put(pokemonEntity.getUUID(), raid);
 
-            pokemonEntity.moveTo(vec3);
+            pokemonEntity.setPos(vec3);
             dimension.addFreshEntity(pokemonEntity);
         }, dimension.getServer());
 
@@ -182,14 +182,14 @@ public class RaidSpawnCommands {
     }
 
     private static int spawnBossFromTier(CommandContext<CommandSourceStack> context, Vec3 vec3, ServerLevel dimension, RaidTier raidTier, boolean noAI, boolean isInvulnerable, boolean isPersistent) {
-        ResourceLocation boss = RaidRegistry.getRandomRaidBoss(dimension.getRandom(), dimension, raidTier, null, null);
+        Identifier boss = RaidRegistry.getRandomRaidBoss(dimension.getRandom(), dimension, raidTier, null, null);
         return spawnBoss(context, vec3, dimension, boss, noAI, isInvulnerable, isPersistent);
     }
 
-    private static int spawnBossFromBucket(CommandContext<CommandSourceStack> context, Vec3 vec3, ServerLevel dimension, ResourceLocation bucket, boolean noAI, boolean isInvulnerable, boolean isPersistent) {
+    private static int spawnBossFromBucket(CommandContext<CommandSourceStack> context, Vec3 vec3, ServerLevel dimension, Identifier bucket, boolean noAI, boolean isInvulnerable, boolean isPersistent) {
         RaidBucket raidBucket = RaidBucketRegistry.getBucket(bucket);
         if (raidBucket == null) return 0;
-        ResourceLocation boss = raidBucket.getRandomRaidBoss(dimension.getRandom(), dimension);
+        Identifier boss = raidBucket.getRandomRaidBoss(dimension.getRandom(), dimension);
         return spawnBoss(context, vec3, dimension, boss, noAI, isInvulnerable, isPersistent);
     }
 

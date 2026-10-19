@@ -1,0 +1,14 @@
+{
+  "type": "cobblemonraiddens:raid_den_feature",
+  "state": {
+    "id": "cobblemonraiddens:raid_crystal_block",
+    "properties": {
+      "can_reset": "true",
+      "cycle_mode": "config",
+      "is_active": "true",
+      "is_natural": "true",
+      "raid_tier": "tier_one",
+      "raid_type": "stellar"
+    }
+  }
+}

@@ -7,16 +7,16 @@ import com.necro.raid.dens.common.client.gui.buttons.AbstractRaidButton;
 import com.necro.raid.dens.common.client.gui.components.LogComponent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class RaidOverlay extends AbstractOverlay {
-    private static final ResourceLocation OVERLAY = ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/gui/raid/overlay.png");
+    private static final Identifier OVERLAY = Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/gui/raid/overlay.png");
     private static final int OVERLAY_WIDTH = 40;
     private static final int OVERLAY_HEIGHT = 34;
 
@@ -32,26 +32,26 @@ public class RaidOverlay extends AbstractOverlay {
     }
 
     @Override
-    public void render(GuiGraphics guiGraphics, int maxX, int maxY, float partialTick) {
+    public void render(GuiGraphicsExtractor guiGraphics, int maxX, int maxY, float partialTick) {
         Font font = Minecraft.getInstance().font;
         int x = (int) ((maxX - OVERLAY_WIDTH) * CobblemonRaidDensClient.CLIENT_CONFIG.raid_status_x / 100.0);
         int y = (int) ((maxY - OVERLAY_HEIGHT) * CobblemonRaidDensClient.CLIENT_CONFIG.raid_status_y / 100.0);
 
-        guiGraphics.blit(OVERLAY, x, y, 0, 0, OVERLAY_WIDTH, OVERLAY_HEIGHT, OVERLAY_WIDTH, OVERLAY_HEIGHT);
+        guiGraphics.blit(OVERLAY, x, y, OVERLAY_WIDTH, OVERLAY_HEIGHT, 0, 0, 1, 1);
 
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(x, y, 0);
-        guiGraphics.pose().scale(0.5f, 0.5f, 1.0f);
+        guiGraphics.pose().pushMatrix();
+        guiGraphics.pose().translate(x, y);
+        guiGraphics.pose().scale(0.5f, 0.5f);
 
         Component component = Component.translatable("screen.cobblemonraiddens.raid.title");
         List<FormattedCharSequence> wrapped = font.split(component, OVERLAY_WIDTH * 2 - 6);
         int textY = 12;
         for (FormattedCharSequence text : wrapped) {
-            guiGraphics.drawCenteredString(font, text, OVERLAY_WIDTH, textY, 16777215);
+            guiGraphics.centeredText(font, text, OVERLAY_WIDTH, textY, 16777215);
             textY += 12;
         }
 
-        guiGraphics.pose().popPose();
+        guiGraphics.pose().popMatrix();
 
         if (CobblemonRaidDensClient.CLIENT_CONFIG.enable_raid_logs) {
             int logX = 0;

@@ -12,20 +12,22 @@ import com.necro.raid.dens.common.showdown.bagitems.CheerBagItem;
 import com.necro.raid.dens.common.util.ComponentUtils;
 import com.necro.raid.dens.common.util.IRaidAccessor;
 import net.minecraft.ChatFormatting;
-import net.minecraft.advancements.CriteriaTriggers;
+import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.UUID;
 
 public class CheerItem extends Item implements SimpleBagItemLike {
@@ -33,13 +35,21 @@ public class CheerItem extends Item implements SimpleBagItemLike {
     private final BagItem bagItem;
 
     private CheerItem(CheerBagItem.CheerType cheerType, BagItem bagItem) {
-        super(new Properties().rarity(Rarity.RARE));
+        this(cheerType, bagItem, new Properties());
+    }
+
+    private CheerItem(CheerBagItem.CheerType cheerType, BagItem bagItem, Properties properties) {
+        super(properties.rarity(Rarity.RARE));
         this.cheerType = cheerType;
         this.bagItem = bagItem;
     }
 
     public CheerItem(CheerBagItem.CheerType cheerType) {
         this(cheerType, new CheerBagItem(cheerType));
+    }
+
+    public CheerItem(CheerBagItem.CheerType cheerType, Properties properties) {
+        this(cheerType, new CheerBagItem(cheerType), properties);
     }
 
     @Override
@@ -56,11 +66,11 @@ public class CheerItem extends Item implements SimpleBagItemLike {
         BagItem bagItem = this.getBagItem(stack);
         if (bagItem == null) return false;
         if (!battlePokemon.getActor().canFitForcedAction()) {
-            player.displayClientMessage(ComponentUtils.getErrorMessage(LocalizationUtilsKt.battleLang("bagitem.cannot")), true);
+            player.sendOverlayMessage(ComponentUtils.getErrorMessage(LocalizationUtilsKt.battleLang("bagitem.cannot")));
             return false;
         }
         else if (!bagItem.canUse(stack, battle, battlePokemon)) {
-            player.displayClientMessage(ComponentUtils.getErrorMessage(LocalizationUtilsKt.battleLang("bagitem.invalid")), true);
+            player.sendOverlayMessage(ComponentUtils.getErrorMessage(LocalizationUtilsKt.battleLang("bagitem.invalid")));
             return false;
         }
 
@@ -68,7 +78,7 @@ public class CheerItem extends Item implements SimpleBagItemLike {
         String data = player.getName().getString();
         RaidInstance raid = RaidHelper.ACTIVE_RAIDS.get(raidId);
         if (!raid.runCheer(player, battle, (CheerBagItem) this.getBagItem(), data)) {
-            player.displayClientMessage(ComponentUtils.getErrorMessage("battle.cobblemonraiddens.cheer.cannot"), true);
+            player.sendOverlayMessage(ComponentUtils.getErrorMessage("battle.cobblemonraiddens.cheer.cannot"));
             return false;
         }
 
@@ -76,32 +86,32 @@ public class CheerItem extends Item implements SimpleBagItemLike {
     }
 
     @Override
-    public @NotNull InteractionResultHolder<ItemStack> use(Level level, Player player, @NotNull InteractionHand interactionHand) {
+    public @NotNull InteractionResult use(Level level, Player player, @NotNull InteractionHand interactionHand) {
         ItemStack itemStack = player.getItemInHand(interactionHand);
         if (!level.isClientSide()) return this.cheer((ServerPlayer) player, itemStack);
-        else return InteractionResultHolder.sidedSuccess(itemStack, level.isClientSide());
+        else return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
     }
 
-    public InteractionResultHolder<ItemStack> cheer(ServerPlayer player, ItemStack itemStack) {
+    public InteractionResult cheer(ServerPlayer player, ItemStack itemStack) {
         PokemonBattle battle = BattleRegistry.getBattleByParticipatingPlayer(player);
-        if (battle == null) return InteractionResultHolder.fail(itemStack);
+        if (battle == null) return InteractionResult.FAIL;
         BattlePokemon battlePokemon = battle.getSide1().getActivePokemon().getFirst().getBattlePokemon();
         BattlePokemon raidPokemon = battle.getSide2().getActivePokemon().getFirst().getBattlePokemon();
-        if (battlePokemon == null || raidPokemon == null) return InteractionResultHolder.fail(itemStack);
+        if (battlePokemon == null || raidPokemon == null) return InteractionResult.FAIL;
         else if (raidPokemon.getEntity() == null || !((IRaidAccessor) raidPokemon.getEntity()).crd_isRaidBoss()) {
-            return InteractionResultHolder.fail(itemStack);
+            return InteractionResult.FAIL;
         }
 
         boolean success = this.handleInteraction(player, battlePokemon, itemStack);
-        if (!success) return InteractionResultHolder.fail(itemStack);
+        if (!success) return InteractionResult.FAIL;
         itemStack.consume(1, player);
         CriteriaTriggers.CONSUME_ITEM.trigger(player, itemStack);
-        return InteractionResultHolder.success(itemStack);
+        return InteractionResult.CONSUME;
     }
 
     @Override
-    public void appendHoverText(@NotNull ItemStack itemStack, @NotNull TooltipContext context, List<Component> tooltip, @NotNull TooltipFlag flag) {
-        tooltip.add(Component.translatable("item.cobblemonraiddens.cheer.tooltip").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable(String.format("item.cobblemonraiddens.%s.tooltip", this.cheerType.getId())).withStyle(ChatFormatting.GRAY));
+    public void appendHoverText(@NotNull ItemStack itemStack, @NotNull TooltipContext context, @NotNull TooltipDisplay display, @NotNull Consumer<Component> tooltip, @NotNull TooltipFlag flag) {
+        tooltip.accept(Component.translatable("item.cobblemonraiddens.cheer.tooltip").withStyle(ChatFormatting.GRAY));
+        tooltip.accept(Component.translatable(String.format("item.cobblemonraiddens.%s.tooltip", this.cheerType.getId())).withStyle(ChatFormatting.GRAY));
     }
 }

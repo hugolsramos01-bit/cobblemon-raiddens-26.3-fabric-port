@@ -11,7 +11,6 @@ import com.necro.raid.dens.common.loot.predicate.RaidTypePredicate;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
-import net.minecraft.world.level.storage.loot.predicates.LootItemConditionType;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -23,16 +22,15 @@ public record RaidPouchCondition(Optional<RaidTierPredicate> tier, Optional<Raid
             RaidTypePredicate.CODEC.optionalFieldOf("type").forGetter(RaidPouchCondition::type),
             RaidFeaturePredicate.CODEC.optionalFieldOf("feature").forGetter(RaidPouchCondition::feature)
         ).apply(instance, RaidPouchCondition::new));
-    public static final LootItemConditionType TYPE = new LootItemConditionType(CODEC);
-
     @Override
-    public @NotNull LootItemConditionType getType() {
-        return TYPE;
+    public @NotNull MapCodec<RaidPouchCondition> codec() {
+        return CODEC;
     }
 
     @Override
     public boolean test(LootContext lootContext) {
-        ItemStack itemStack = lootContext.getParam(RaidLootContexts.RAID_POUCH);
+        ItemStack itemStack = lootContext.getOptional(RaidLootContexts.RAID_POUCH);
+        if (itemStack == null) return false;
         return this.tier().map(p -> p.matches(itemStack)).orElse(true)
             && this.type().map(p -> p.matches(itemStack)).orElse(true)
             && this.feature().map(p -> p.matches(itemStack)).orElse(true);

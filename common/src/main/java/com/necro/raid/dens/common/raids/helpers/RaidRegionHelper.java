@@ -4,7 +4,7 @@ import com.necro.raid.dens.common.CobblemonRaidDens;
 import com.necro.raid.dens.common.data.dimension.RaidAllocation;
 import com.necro.raid.dens.common.data.dimension.RaidRegion;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 
@@ -20,7 +20,7 @@ public class RaidRegionHelper {
     private static final Map<UUID, Integer> INDEX_MAP = new HashMap<>();
     private static final Map<Integer, RaidRegion> REGION_MAP = new HashMap<>();
 
-    public static RaidRegion createRegion(UUID raid, ResourceLocation structure, RandomSource random) {
+    public static RaidRegion createRegion(UUID raid, Identifier structure, RandomSource random) {
         int index = CobblemonRaidDens.CONFIG.raid_allocation == RaidAllocation.SPIRAL ? getNextIndex() : getRandomIndex(random);
         if (index == -1) return null;
 

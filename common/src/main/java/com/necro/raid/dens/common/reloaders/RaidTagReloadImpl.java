@@ -5,7 +5,7 @@ import com.mojang.serialization.JsonOps;
 import com.necro.raid.dens.common.CobblemonRaidDens;
 import com.necro.raid.dens.common.mixins.tags.TagEntryMixin;
 import com.necro.raid.dens.common.registry.RaidRegistry;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.tags.TagEntry;
@@ -16,7 +16,7 @@ import java.io.InputStream;
 import java.util.*;
 
 public class RaidTagReloadImpl extends AbstractReloadImpl {
-    private final Map<ResourceLocation, TagFile> files;
+    private final Map<Identifier, TagFile> files;
 
     public RaidTagReloadImpl() {
         super("tags/raid/boss", DataType.JSON);
@@ -31,7 +31,7 @@ public class RaidTagReloadImpl extends AbstractReloadImpl {
             List<Resource> resources = manager.getResourceStack(id);
             for (Resource res : resources) {
                 try (InputStream input = res.open()) {
-                    ResourceLocation key = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), id.getPath().replace(this.idRemove, "").replace(this.suffix(), ""));
+                    Identifier key = Identifier.fromNamespaceAndPath(id.getNamespace(), id.getPath().replace(this.idRemove, "").replace(this.suffix(), ""));
                     this.loadJson(input, key);
                 } catch (Exception e) {
                     this.onError(id, e);
@@ -48,7 +48,7 @@ public class RaidTagReloadImpl extends AbstractReloadImpl {
     }
 
     @Override
-    protected void onLoad(ResourceLocation key, JsonObject object) {
+    protected void onLoad(Identifier key, JsonObject object) {
         TagFile tag = TagFile.CODEC.decode(JsonOps.INSTANCE, object).getOrThrow().getFirst();
         TagFile existing = this.files.get(key);
         if (existing == null || tag.replace()) this.files.put(key, tag);
@@ -56,7 +56,7 @@ public class RaidTagReloadImpl extends AbstractReloadImpl {
     }
 
     @Override
-    protected void onError(ResourceLocation id, Exception e) {
+    protected void onError(Identifier id, Exception e) {
         CobblemonRaidDens.LOGGER.error("Failed to load boss tag {}", id, e);
     }
 
@@ -71,8 +71,8 @@ public class RaidTagReloadImpl extends AbstractReloadImpl {
         return new TagFile(combined, false);
     }
 
-    private Map<ResourceLocation, Set<ResourceLocation>> resolve(Map<ResourceLocation, TagFile> files) {
-        Map<ResourceLocation, Set<ResourceLocation>> resolved = new HashMap<>();
+    private Map<Identifier, Set<Identifier>> resolve(Map<Identifier, TagFile> files) {
+        Map<Identifier, Set<Identifier>> resolved = new HashMap<>();
 
         for (var entry : files.entrySet()) {
             resolveTag(entry.getKey(), files, resolved, new HashSet<>());
@@ -81,15 +81,15 @@ public class RaidTagReloadImpl extends AbstractReloadImpl {
         return resolved;
     }
 
-    private Set<ResourceLocation> resolveTag(ResourceLocation id, Map<ResourceLocation, TagFile> all,
-                                             Map<ResourceLocation, Set<ResourceLocation>> cache, Set<ResourceLocation> visited) {
+    private Set<Identifier> resolveTag(Identifier id, Map<Identifier, TagFile> all,
+                                             Map<Identifier, Set<Identifier>> cache, Set<Identifier> visited) {
         if (cache.containsKey(id)) return cache.get(id);
         if (!visited.add(id)) throw new IllegalStateException("Circular tag reference in " + id);
 
         TagFile file = all.get(id);
         if (file == null) return Set.of();
 
-        Set<ResourceLocation> elements = new HashSet<>();
+        Set<Identifier> elements = new HashSet<>();
         for (TagEntry tag : file.entries()) {
             if (((TagEntryMixin) tag).isTag()) elements.addAll(this.resolveTag(((TagEntryMixin) tag).getId(), all, cache, visited));
             else elements.add(((TagEntryMixin) tag).getId());

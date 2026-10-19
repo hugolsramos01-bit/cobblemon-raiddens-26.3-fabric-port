@@ -1,19 +1,18 @@
 package com.necro.raid.dens.common.compat.wthit;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.necro.raid.dens.common.data.raid.RaidType;
 import mcp.mobius.waila.api.ITooltipComponent;
 import net.minecraft.client.DeltaTracker;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.resources.Identifier;
 
 public class ElementalTypeComponent implements ITooltipComponent {
-    private final ResourceLocation texture;
+    private final Identifier texture;
     private final int width;
     private final int height;
     private final int index;
 
-    public ElementalTypeComponent(ResourceLocation texture, int width, int height, RaidType type) {
+    public ElementalTypeComponent(Identifier texture, int width, int height, RaidType type) {
         this.texture = texture;
         this.width = width;
         this.height = height;
@@ -51,15 +50,9 @@ public class ElementalTypeComponent implements ITooltipComponent {
     }
 
     @Override
-    public void render(GuiGraphics guiGraphics, int x, int y, DeltaTracker delta) {
-        int offset = this.height * this.index;
-        RenderSystem.enableBlend();
-        RenderSystem.setShaderTexture(0, this.texture);
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(x, y, 0);
-        guiGraphics.pose().scale(4f / 9f, 4f / 9f, 1f);
-        guiGraphics.blit(this.texture, 0, 0, offset, 0, this.height, this.height, this.width, this.height);
-        guiGraphics.pose().popPose();
-        RenderSystem.disableBlend();
+    public void render(GuiGraphicsExtractor guiGraphics, int x, int y, DeltaTracker delta) {
+        int offset = 18 * this.index;
+        guiGraphics.blit(this.texture, x, y, 8, 8,
+            (float) offset / 324.0f, 0.0f, (float) (offset + 18) / 324.0f, 1.0f);
     }
 }

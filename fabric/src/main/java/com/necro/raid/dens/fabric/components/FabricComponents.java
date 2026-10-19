@@ -9,7 +9,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.function.UnaryOperator;
 
@@ -18,7 +18,7 @@ public class FabricComponents {
         ModComponents.TIER_COMPONENT = Holder.direct(registerComponent("raid_tier", builder -> builder.persistent(RaidTier.codec())));
         ModComponents.FEATURE_COMPONENT = Holder.direct(registerComponent("raid_feature", builder -> builder.persistent(Codec.STRING)));
         ModComponents.TYPE_COMPONENT = Holder.direct(registerComponent("raid_type", builder -> builder.persistent(RaidType.codec())));
-        ModComponents.BOSS_COMPONENT = Holder.direct(registerComponent("raid_boss", builder -> builder.persistent(ResourceLocation.CODEC)));
+        ModComponents.BOSS_COMPONENT = Holder.direct(registerComponent("raid_boss", builder -> builder.persistent(Identifier.CODEC)));
         ModComponents.BONUS_LOOT_COMPONENT = Holder.direct(registerComponent("bonus_loot", builder -> builder.persistent(Codec.BOOL)));
 
         ModComponents.RAID_DEN_KEY = Holder.direct(registerComponent("raid_den_key", builder -> builder.persistent(Codec.BOOL)));
@@ -31,7 +31,7 @@ public class FabricComponents {
 
     private static <T> DataComponentType<T> registerComponent(String name, UnaryOperator<DataComponentType.Builder<T>> builderOperator) {
         return Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
-            ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, name),
+            Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, name),
             builderOperator.apply(DataComponentType.builder()).build()
         );
     }

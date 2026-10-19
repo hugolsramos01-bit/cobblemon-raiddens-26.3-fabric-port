@@ -1,22 +1,19 @@
 package com.necro.raid.dens.common.compat.jade;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.necro.raid.dens.common.data.raid.RaidType;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.phys.Vec2;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.resources.Identifier;
+import net.minecraft.network.chat.Component;
 import snownee.jade.api.ui.Element;
 
 public class ElementalTypeElement extends Element {
-    private final ResourceLocation texture;
-    private final int width;
-    private final int height;
+    private final Identifier texture;
     private final int index;
 
-    public ElementalTypeElement(ResourceLocation texture, int width, int height, RaidType type) {
+    public ElementalTypeElement(Identifier texture, int width, int height, RaidType type) {
         this.texture = texture;
-        this.width = width;
-        this.height = height;
+        this.width = 8;
+        this.height = 8;
         this.index = switch (type) {
             case NORMAL -> 0;
             case FIRE -> 1;
@@ -41,20 +38,14 @@ public class ElementalTypeElement extends Element {
     }
 
     @Override
-    public Vec2 getSize() {
-        return new Vec2(8f, 8f);
+    public Component getNarration() {
+        return Component.empty();
     }
 
     @Override
-    public void render(GuiGraphics guiGraphics, float x, float y, float maxX, float maxY) {
-        int offset = this.height * this.index;
-        RenderSystem.enableBlend();
-        RenderSystem.setShaderTexture(0, this.texture);
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(x, y, 0);
-        guiGraphics.pose().scale(4f / 9f, 4f / 9f, 1f);
-        guiGraphics.blit(this.texture, 0, 0, offset, 0, this.height, this.height, this.width, this.height);
-        guiGraphics.pose().popPose();
-        RenderSystem.disableBlend();
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int x, int y, float partialTick) {
+        int offset = 18 * this.index;
+        guiGraphics.blit(this.texture, x, y, 8, 8,
+            (float) offset / 324.0f, 0.0f, (float) (offset + 18) / 324.0f, 1.0f);
     }
 }

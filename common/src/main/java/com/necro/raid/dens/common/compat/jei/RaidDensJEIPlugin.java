@@ -8,7 +8,7 @@ import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.registration.IRecipeRegistration;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
@@ -17,8 +17,8 @@ import java.util.List;
 @JeiPlugin
 public class RaidDensJEIPlugin implements IModPlugin {
     @Override
-    public @NotNull ResourceLocation getPluginUid() {
-        return ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "jei");
+    public @NotNull Identifier getPluginUid() {
+        return Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "jei");
     }
 
     @Override

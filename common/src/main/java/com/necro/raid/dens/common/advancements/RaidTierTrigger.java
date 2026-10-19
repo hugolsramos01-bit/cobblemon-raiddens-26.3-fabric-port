@@ -3,11 +3,11 @@ package com.necro.raid.dens.common.advancements;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.necro.raid.dens.common.data.raid.RaidTier;
-import net.minecraft.advancements.Criterion;
-import net.minecraft.advancements.critereon.ContextAwarePredicate;
-import net.minecraft.advancements.critereon.EntityPredicate;
-import net.minecraft.advancements.critereon.SimpleCriterionTrigger;
+import net.minecraft.advancements.triggers.Criterion;
+import net.minecraft.advancements.triggers.SimpleCriterionTrigger;
+import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
@@ -22,9 +22,9 @@ public class RaidTierTrigger extends SimpleCriterionTrigger<RaidTierTrigger.Trig
         this.trigger(serverPlayer, (triggerInstance) -> triggerInstance.matches(tier));
     }
 
-    public record TriggerInstance(Optional<ContextAwarePredicate> player, Optional<RaidTier> tier) implements SimpleCriterionTrigger.SimpleInstance {
+    public record TriggerInstance(Optional<Holder<LootItemCondition>> player, Optional<RaidTier> tier) implements SimpleCriterionTrigger.SimpleInstance {
         public static final Codec<RaidTierTrigger.TriggerInstance> CODEC = RecordCodecBuilder.create((instance) -> instance.group(
-            EntityPredicate.ADVANCEMENT_CODEC.optionalFieldOf("player").forGetter(RaidTierTrigger.TriggerInstance::player),
+            LootItemCondition.CODEC.optionalFieldOf("player").forGetter(RaidTierTrigger.TriggerInstance::player),
             RaidTier.codec().optionalFieldOf("tier").forGetter(RaidTierTrigger.TriggerInstance::tier)
         ).apply(instance, RaidTierTrigger.TriggerInstance::new));
 

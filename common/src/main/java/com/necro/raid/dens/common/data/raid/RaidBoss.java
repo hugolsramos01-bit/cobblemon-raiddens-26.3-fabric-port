@@ -32,7 +32,7 @@ import com.necro.raid.dens.common.registry.RaidDenRegistry;
 import com.necro.raid.dens.common.util.*;
 import kotlin.Unit;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -66,7 +66,7 @@ public class RaidBoss {
     private Float scale;
     @SerializedName("force_dynamax")
     private Boolean forceDynamax;
-    private ResourceLocation music;
+    private Identifier music;
     @SerializedName("no_ai")
     private Boolean noAi;
 
@@ -103,16 +103,16 @@ public class RaidBoss {
     private Float catchRate;
 
     private transient PokemonProperties cachedBossProperties;
-    private transient List<ResourceLocation> densActual;
+    private transient List<Identifier> densActual;
 
-    private transient ResourceLocation displaySpecies;
+    private transient Identifier displaySpecies;
     private transient Set<String> displayAspects;
 
-    private transient ResourceLocation id;
+    private transient Identifier id;
 
     public RaidBoss(PokemonProperties reward,PokemonProperties boss, RaidTier raidTier, RaidType raidType,
                     String raidFeature, BossLootTable lootTable, Double weight, List<String> den, UniqueKey key,
-                    Component bossBarText, Float scale, Boolean forceDynamax, ResourceLocation music, Boolean noAi, Integer maxPlayers,
+                    Component bossBarText, Float scale, Boolean forceDynamax, Identifier music, Boolean noAi, Integer maxPlayers,
                     Integer maxClears, Double haRate, Integer maxCheers, Integer raidPartySize, Integer healthMulti,
                     Float multiplayerHealthMulti, Float shinyRate, Integer currency, Integer maxCatches, Map<String, Script> script,
                     String raidAI, List<String> marks, Integer lives, Boolean playersShareLives, Integer energy, Float requiredDamage,
@@ -208,7 +208,7 @@ public class RaidBoss {
         this.displayAspects = displayPokemon.getAspects();
     }
 
-    public void setDisplaySpecies(ResourceLocation species) {
+    public void setDisplaySpecies(Identifier species) {
         this.displaySpecies = species;
     }
 
@@ -232,7 +232,7 @@ public class RaidBoss {
         if (this.den == null) this.den = List.of("#cobblemonraiddens:default");
         if (this.key == null) this.key = new UniqueKey();
         if (this.forceDynamax == null) this.forceDynamax = false;
-        if (this.music == null) this.music = ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "battle.raid." + this.raidTier.getSerializedName());
+        if (this.music == null) this.music = Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "battle.raid." + this.raidTier.getSerializedName());
         if (this.noAi == null) this.noAi = true;
 
         if (this.maxPlayers == null) this.maxPlayers = tierConfig.maxPlayers();
@@ -315,7 +315,7 @@ public class RaidBoss {
                         .toList();
                     if (hidden.isEmpty()) return;
                     HiddenAbility chosen = hidden.get(level.getRandom().nextInt(hidden.size()));
-                    pokemon.setAbility$common(chosen.getTemplate().create(false, chosen.getPriority()));
+                    pokemon.updateAbility(chosen.getTemplate().create(false, chosen.getPriority()));
                 }
             );
         }
@@ -381,7 +381,7 @@ public class RaidBoss {
                             .toList();
                         if (hidden.isEmpty()) return;
                         HiddenAbility chosen = hidden.get(player.getRandom().nextInt(hidden.size()));
-                        pokemon.setAbility$common(chosen.getTemplate().create(false, chosen.getPriority()));
+                        pokemon.updateAbility(chosen.getTemplate().create(false, chosen.getPriority()));
                     }
                 );
             }
@@ -396,7 +396,7 @@ public class RaidBoss {
         if (!CobblemonRaidDens.CONFIG.use_natural_ivs) {
             IVs ivs = pokemon.getIvs();
             IVs randomIVs = IVs.createRandomIVs(0);
-            pokemon.setIvs$common(randomIVs);
+            randomIVs.forEach(entry -> pokemon.getIvs().set(entry.getKey(), entry.getValue()));
             ivs.forEach(entry -> {
                 if (entry.getValue() != IVs.MAX_VALUE) return;
                 randomIVs.setHyperTrainedIV(entry.getKey(), entry.getValue());
@@ -423,7 +423,7 @@ public class RaidBoss {
                 case TIER_FIVE, TIER_SIX, TIER_SEVEN -> "raid_3";
                 default -> "raid_1";
             };
-            MovesetBuilder raidMovesetBuilder = CobblemonMovesetBuilders.INSTANCE.getMovesetBuilders().get(ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, builderId));
+            MovesetBuilder raidMovesetBuilder = CobblemonMovesetBuilders.INSTANCE.getMovesetBuilders().get(Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, builderId));
             moves = raidMovesetBuilder.build(pokemon.getForm(), pokemon.getLevel()).getMoveTemplates();
         }
 
@@ -442,7 +442,7 @@ public class RaidBoss {
         moveSet.update();
     }
 
-    public ResourceLocation getId() {
+    public Identifier getId() {
         return this.id;
     }
 
@@ -494,7 +494,7 @@ public class RaidBoss {
         return this.forceDynamax;
     }
 
-    public ResourceLocation getMusic() {
+    public Identifier getMusic() {
         return this.music;
     }
 
@@ -555,7 +555,7 @@ public class RaidBoss {
     }
 
     public List<Mark> buildMarks() {
-        return this.marks.stream().map(string -> Marks.getByIdentifier(ResourceLocation.parse(string))).filter(Objects::nonNull).toList();
+        return this.marks.stream().map(string -> Marks.getByIdentifier(Identifier.parse(string))).filter(Objects::nonNull).toList();
     }
 
     public Integer getLives() {
@@ -583,7 +583,7 @@ public class RaidBoss {
         return PokemonSpecies.getByIdentifier(this.displaySpecies);
     }
 
-    public ResourceLocation getDisplaySpeciesIdentifier() {
+    public Identifier getDisplaySpeciesIdentifier() {
         return this.displaySpecies;
     }
 
@@ -601,7 +601,7 @@ public class RaidBoss {
         return this.lootTable.getRandomRewards(level, itemStack, player, applyBonus);
     }
 
-    public ResourceLocation getRandomDen(RandomSource random) {
+    public Identifier getRandomDen(RandomSource random) {
         if (this.densActual.isEmpty()) this.resolveDens();
 
         if (this.densActual.size() == 1) return this.densActual.getFirst();
@@ -609,17 +609,17 @@ public class RaidBoss {
     }
 
     private void resolveDens() {
-        List<ResourceLocation> validDens = new ArrayList<>();
+        List<Identifier> validDens = new ArrayList<>();
         for (String value : this.den) {
-            if (value.startsWith("#")) validDens.addAll(RaidDenRegistry.getStructures(ResourceLocation.parse(value.substring(1))));
-            else validDens.add(ResourceLocation.parse(value));
+            if (value.startsWith("#")) validDens.addAll(RaidDenRegistry.getStructures(Identifier.parse(value.substring(1))));
+            else validDens.add(Identifier.parse(value));
         }
         validDens.removeIf(RaidDenRegistry::isNotValidStructure);
         if (validDens.isEmpty()) validDens.add(RaidDenRegistry.DEFAULT);
         this.densActual = validDens;
     }
 
-    public void setId(ResourceLocation id) {
+    public void setId(Identifier id) {
         this.id = id;
     }
 
@@ -671,7 +671,7 @@ public class RaidBoss {
         this.forceDynamax = forceDynamax;
     }
 
-    public void setMusic(ResourceLocation music) {
+    public void setMusic(Identifier music) {
         this.music = music;
     }
 
@@ -805,7 +805,7 @@ public class RaidBoss {
         return GSON.toJson(this).getBytes(StandardCharsets.UTF_8);
     }
 
-    public static RaidBoss decode(ResourceLocation id, byte[] bytes) {
+    public static RaidBoss decode(Identifier id, byte[] bytes) {
         RaidBoss boss = GSON.fromJson(new String(bytes, StandardCharsets.UTF_8), RaidBoss.class);
         boss.setId(id);
         boss.createDisplayAspects();
@@ -815,7 +815,7 @@ public class RaidBoss {
     static {
         GSON = new GsonBuilder()
             .registerTypeAdapter(PokemonProperties.class, new PropertiesAdapter())
-            .registerTypeAdapter(ResourceLocation.class, IdentifierAdapter.INSTANCE)
+            .registerTypeAdapter(Identifier.class, IdentifierAdapter.INSTANCE)
             .registerTypeAdapter(Mark.class, new MarkAdapter())
             .registerTypeAdapter(Script.class, new ScriptAdapter())
             .registerTypeAdapter(UniqueKey.class, new UniqueKeyAdapter())

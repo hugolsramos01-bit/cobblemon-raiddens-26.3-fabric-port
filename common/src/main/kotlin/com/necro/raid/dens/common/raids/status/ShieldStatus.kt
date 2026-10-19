@@ -2,10 +2,10 @@ package com.necro.raid.dens.common.raids.status
 
 import com.cobblemon.mod.common.pokemon.status.PersistentStatus
 import com.necro.raid.dens.common.CobblemonRaidDens
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 class ShieldStatus : PersistentStatus(
-    name = ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "shield"),
+    name = Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "shield"),
     showdownName = "shield",
     applyMessage = "cobblemonraiddens.status.shield.apply",
     removeMessage = "cobblemonraiddens.status.shield.cure",

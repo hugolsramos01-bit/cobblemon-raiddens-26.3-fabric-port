@@ -1,7 +1,6 @@
 package com.necro.raid.dens.neoforge.events;
 
 import com.necro.raid.dens.common.CobblemonRaidDens;
-import com.necro.raid.dens.common.client.block.RaidCrystalBeamRenderer;
 import com.necro.raid.dens.common.client.config.RaidConfigSync;
 import com.necro.raid.dens.common.client.gui.RaidDenGuiManager;
 import com.necro.raid.dens.common.client.keybind.RaidDenKeybinds;
@@ -59,9 +58,4 @@ public class ClientEvents {
         );
     }
 
-    @SubscribeEvent
-    public static void onRender(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER) return;
-        RaidCrystalBeamRenderer.tick(event.getPoseStack(), Minecraft.getInstance().renderBuffers().bufferSource());
-    }
 }

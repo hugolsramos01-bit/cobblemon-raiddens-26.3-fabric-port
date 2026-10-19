@@ -15,7 +15,7 @@ import com.cobblemon.mod.common.battles.pokemon.BattlePokemon;
 import com.cobblemon.mod.common.net.messages.client.animation.PlayPosableAnimationPacket;
 import com.necro.raid.dens.common.CobblemonRaidDens;
 import kotlin.Unit;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -63,8 +63,8 @@ public class ShieldRemoveInstruction implements ActionEffectInstruction {
     }
 
     @Override
-    public @NotNull ResourceLocation getId() {
-        return ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "shield_remove");
+    public @NotNull Identifier getId() {
+        return Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "shield_remove");
     }
 
     @Override

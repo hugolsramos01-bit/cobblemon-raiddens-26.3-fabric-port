@@ -7,7 +7,7 @@ import com.necro.raid.dens.common.registry.RaidRegistry;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
@@ -19,18 +19,18 @@ public class RaidBucket {
     private final HashSet<RaidTier> includeTiers;
     private final HashSet<RaidType> includeTypes;
     private final HashSet<String> includeFeatures;
-    private Set<ResourceLocation> includeBosses;
+    private Set<Identifier> includeBosses;
 
     private final HashSet<RaidTier> excludeTiers;
     private final HashSet<RaidType> excludeTypes;
     private final HashSet<String> excludeFeatures;
-    private Set<ResourceLocation> excludeBosses;
+    private Set<Identifier> excludeBosses;
 
     private Set<ResourceKey<Biome>> biomes;
     private final double weight;
 
     private BitSet compiled;
-    private ResourceLocation id;
+    private Identifier id;
 
     private final HashSet<String> includeBossesInner;
     private final HashSet<String> excludeBossesInner;
@@ -82,16 +82,16 @@ public class RaidBucket {
         return this.weight;
     }
 
-    public ResourceLocation getId() {
+    public Identifier getId() {
         return this.id;
     }
 
-    public void setId(ResourceLocation id) {
+    public void setId(Identifier id) {
         this.id = id;
     }
 
-    public ResourceLocation getRandomRaidBoss(RandomSource random, Level level) {
-        String key = level.dimension().location() + ":" + this.getId().toString();
+    public Identifier getRandomRaidBoss(RandomSource random, Level level) {
+        String key = level.dimension().identifier() + ":" + this.getId().toString();
         if (RaidRegistry.WEIGHTS_CACHE.containsKey(key))
             return RaidRegistry.roll(random, RaidRegistry.WEIGHTS_CACHE.get(key), RaidRegistry.INDEX_CACHE.get(key));
         else return RaidRegistry.getRandomRaidBoss(random, level, this.getCompiled(), key);
@@ -106,14 +106,13 @@ public class RaidBucket {
                 break;
             }
 
-            ResourceLocation id = ResourceLocation.parse(entry.startsWith("#") ? entry.substring(1) : entry);
+            Identifier id = Identifier.parse(entry.startsWith("#") ? entry.substring(1) : entry);
             if (entry.startsWith("#")) {
                 TagKey<Biome> tag = TagKey.create(Registries.BIOME, id);
-                RaidBucketRegistry.BIOME_REGISTRY.getTag(tag).ifPresent(holderSet ->
-                    holderSet.forEach(holder -> {
-                        if (holder.unwrapKey().isEmpty()) return;
-                        result.add(holder.unwrapKey().get());
-                    }));
+                RaidBucketRegistry.BIOME_REGISTRY.getTagOrEmpty(tag).forEach(holder -> {
+                    if (holder.unwrapKey().isEmpty()) return;
+                    result.add(holder.unwrapKey().get());
+                });
             }
             else {
                 ResourceKey<Biome> biomeKey = ResourceKey.create(Registries.BIOME, id);
@@ -125,17 +124,17 @@ public class RaidBucket {
     }
 
     private void resolveRaidBosses() {
-        Set<ResourceLocation> result = new HashSet<>();
+        Set<Identifier> result = new HashSet<>();
         for (String entry : this.includeBossesInner) {
-            ResourceLocation id = ResourceLocation.parse(entry.startsWith("#") ? entry.substring(1) : entry);
+            Identifier id = Identifier.parse(entry.startsWith("#") ? entry.substring(1) : entry);
             if (entry.startsWith("#")) result.addAll(RaidRegistry.getTagEntries(id));
             else if (RaidRegistry.exists(id)) result.add(id);
         }
         this.includeBosses = result;
 
-        Set<ResourceLocation> result2 = new HashSet<>();
+        Set<Identifier> result2 = new HashSet<>();
         for (String entry : this.excludeBossesInner) {
-            ResourceLocation id = ResourceLocation.parse(entry.startsWith("#") ? entry.substring(1) : entry);
+            Identifier id = Identifier.parse(entry.startsWith("#") ? entry.substring(1) : entry);
             if (entry.startsWith("#")) result2.addAll(RaidRegistry.getTagEntries(id));
             else if (RaidRegistry.exists(id)) result2.add(id);
         }
@@ -180,7 +179,7 @@ public class RaidBucket {
 
             if (!this.includeBosses.isEmpty()) {
                 BitSet bossSet = new BitSet();
-                for (ResourceLocation raidBoss : this.includeBosses) {
+                for (Identifier raidBoss : this.includeBosses) {
                     Integer index = RaidRegistry.RAID_INDEX.get(raidBoss);
                     if (index != null) bossSet.set(index);
                 }
@@ -190,7 +189,7 @@ public class RaidBucket {
             for (RaidTier tier : this.excludeTiers) this.compiled.andNot(RaidRegistry.RAIDS_BY_TIER.get(tier));
             for (RaidType type : this.excludeTypes) this.compiled.andNot(RaidRegistry.RAIDS_BY_TYPE.get(type));
             for (String feature : this.excludeFeatures) this.compiled.andNot(RaidRegistry.RAIDS_BY_FEATURE.get(feature.toLowerCase(Locale.ROOT)));
-            for (ResourceLocation raidBoss : this.excludeBosses) {
+            for (Identifier raidBoss : this.excludeBosses) {
                 Integer index = RaidRegistry.RAID_INDEX.get(raidBoss);
                 if (index != null) this.compiled.clear(index);
             }

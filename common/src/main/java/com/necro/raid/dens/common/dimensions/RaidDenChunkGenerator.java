@@ -15,10 +15,10 @@ import net.minecraft.world.level.biome.FixedBiomeSource;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
-import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
+import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -39,16 +39,6 @@ public class RaidDenChunkGenerator extends ChunkGenerator {
     }
 
     @Override
-    public void applyCarvers(@NotNull WorldGenRegion worldGenRegion, long l, @NotNull RandomState randomState, @NotNull BiomeManager biomeManager, @NotNull StructureManager structureManager, @NotNull ChunkAccess chunkAccess, GenerationStep.@NotNull Carving carving) {
-
-    }
-
-    @Override
-    public void buildSurface(@NotNull WorldGenRegion worldGenRegion, @NotNull StructureManager structureManager, @NotNull RandomState randomState, @NotNull ChunkAccess chunkAccess) {
-
-    }
-
-    @Override
     public void spawnOriginalMobs(@NotNull WorldGenRegion worldGenRegion) {
 
     }
@@ -59,7 +49,7 @@ public class RaidDenChunkGenerator extends ChunkGenerator {
     }
 
     @Override
-    public @NotNull CompletableFuture<ChunkAccess> fillFromNoise(@NotNull Blender blender, @NotNull RandomState randomState, @NotNull StructureManager structureManager, @NotNull ChunkAccess chunkAccess) {
+    public @NotNull CompletableFuture<ChunkAccess> buildTerrain(@NotNull ChunkAccess chunkAccess, @NotNull Blender blender, @NotNull RandomState randomState, @NotNull StructureManager structureManager, @NotNull BiomeManager biomeManager, @NotNull WorldGenRegion worldGenRegion, @NotNull java.util.Set<Holder<Biome>> biomes) {
         return CompletableFuture.completedFuture(chunkAccess);
     }
 
@@ -84,7 +74,7 @@ public class RaidDenChunkGenerator extends ChunkGenerator {
     }
 
     @Override
-    public void addDebugScreenInfo(@NotNull List<String> list, @NotNull RandomState randomState, @NotNull BlockPos blockPos) {
+    public void addDebugScreenInfo(@NotNull List<String> list, @NotNull RandomState randomState, @NotNull BlockPos blockPos, @NotNull SamplerContext samplerContext) {
 
     }
 }

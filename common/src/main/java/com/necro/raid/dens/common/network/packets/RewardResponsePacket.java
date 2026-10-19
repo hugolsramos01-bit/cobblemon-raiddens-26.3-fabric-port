@@ -11,14 +11,14 @@ import com.necro.raid.dens.common.util.ComponentUtils;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.function.Consumer;
 
 public record RewardResponsePacket(boolean catchPokemon) implements CustomPacketPayload, ServerPacket {
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "reward_response");
+    public static final Identifier ID = Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "reward_response");
     public static final Type<RewardResponsePacket> PACKET_TYPE = new Type<>(ID);
     public static final StreamCodec<FriendlyByteBuf, RewardResponsePacket> CODEC = StreamCodec.ofMember(RewardResponsePacket::write, RewardResponsePacket::read);
 
@@ -39,7 +39,7 @@ public record RewardResponsePacket(boolean catchPokemon) implements CustomPacket
     public void handleServer(ServerPlayer player) {
         RewardHandler handler = RaidHelper.REWARD_QUEUE.get(player.getUUID());
         if (handler == null) {
-            player.displayClientMessage(ComponentUtils.getErrorMessage("message.cobblemonraiddens.reward.already_received_reward"), true);
+            player.sendOverlayMessage(ComponentUtils.getErrorMessage("message.cobblemonraiddens.reward.already_received_reward"));
             return;
         }
 
@@ -51,16 +51,16 @@ public record RewardResponsePacket(boolean catchPokemon) implements CustomPacket
         handler.givePokemonToPlayer(player).whenCompleteAsync((result, error) -> {
             if (error != null || !result) return;
             RaidHelper.REWARD_QUEUE.remove(player.getUUID());
-            handler.raidBoss((Consumer<RaidBoss>) boss -> RaidEvents.RAID_REWARD_POST.emit(new RaidRewardPostEvent(boss, player)), player.getServer());
+            handler.raidBoss((Consumer<RaidBoss>) boss -> RaidEvents.RAID_REWARD_POST.emit(new RaidRewardPostEvent(boss, player)), player.level().getServer());
         });
     }
 
     private void getItems(RewardHandler handler, ServerPlayer player) {
         handler.giveItemToPlayer(player, false).whenCompleteAsync((result, error) -> {
             if (error != null || !result) return;
-            player.displayClientMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.reward.reward_item"), true);
+            player.sendOverlayMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.reward.reward_item"));
             RaidHelper.REWARD_QUEUE.remove(player.getUUID());
-            handler.raidBoss((Consumer<RaidBoss>) boss -> RaidEvents.RAID_REWARD_POST.emit(new RaidRewardPostEvent(boss, player)), player.getServer());
+            handler.raidBoss((Consumer<RaidBoss>) boss -> RaidEvents.RAID_REWARD_POST.emit(new RaidRewardPostEvent(boss, player)), player.level().getServer());
         });
     }
 }

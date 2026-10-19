@@ -5,7 +5,7 @@ import com.necro.raid.dens.common.client.gui.RaidDenGuiManager;
 import com.necro.raid.dens.common.client.keybind.RaidDenKeybinds;
 import com.necro.raid.dens.common.mixins.client.KeyMappingAccessor;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -20,18 +20,18 @@ public class ClickHandler extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics guiGraphics, int x, int y, float partialTick) {
-        super.render(guiGraphics, x, y, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int x, int y, float partialTick) {
+        super.extractRenderState(guiGraphics, x, y, partialTick);
     }
 
     @Override
-    protected void renderBlurredBackground(float f) {}
+    protected void extractBlurredBackground(GuiGraphicsExtractor graphics) {}
 
     @Override
-    protected void renderMenuBackground(GuiGraphics guiGraphics, int i, int j, int k, int l) {}
+    protected void extractMenuBackground(GuiGraphicsExtractor guiGraphics, int i, int j, int k, int l) {}
 
     @Override
-    public void renderTransparentBackground(GuiGraphics guiGraphics) {}
+    public void extractTransparentBackground(GuiGraphicsExtractor guiGraphics) {}
 
     @Override
     public void tick() {
@@ -40,7 +40,7 @@ public class ClickHandler extends Screen {
     }
 
     public static boolean isKeyDown(int key) {
-        return InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), key);
+        return InputConstants.isKeyDown(key);
     }
 
     @Override

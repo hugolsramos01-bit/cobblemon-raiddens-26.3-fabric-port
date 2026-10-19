@@ -10,34 +10,34 @@ import com.necro.raid.dens.common.loot.context.RaidLootContexts;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.functions.LootItemConditionalFunction;
-import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
+import net.minecraft.core.Holder;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.List;
+import java.util.Optional;
 
 public class ScentsFunction extends LootItemConditionalFunction {
     public static final MapCodec<ScentsFunction> CODEC = RecordCodecBuilder.mapCodec((instance) -> commonFields(instance)
         .apply(instance, ScentsFunction::new));
 
-    protected ScentsFunction(List<LootItemCondition> list) {
-        super(list);
+    protected ScentsFunction(Optional<Holder<LootItemCondition>> condition) {
+        super(condition);
     }
 
     @Override
-    public @NotNull LootItemFunctionType<ScentsFunction> getType() {
-        return RaidLootFunctions.SCENTS_FUNCTION.value();
+    public @NotNull MapCodec<ScentsFunction> codec() {
+        return CODEC;
     }
 
     @Override
     protected @NotNull ItemStack run(@NotNull ItemStack itemStack, @NotNull LootContext lootContext) {
-        if (!ModCompat.SHADOWED_HEARTS.isLoaded()) return itemStack;
+        if (!ModCompat.SHADOWED_HEARTS.isLoaded()) return ItemStack.EMPTY;
 
-        ItemStack raidPouch = lootContext.getParamOrNull(RaidLootContexts.RAID_POUCH);
-        if (raidPouch == null) return itemStack;
+        ItemStack raidPouch = lootContext.getOptional(RaidLootContexts.RAID_POUCH);
+        if (raidPouch == null) return ItemStack.EMPTY;
 
         RaidTier raidTier = raidPouch.get(ModComponents.TIER_COMPONENT.value());
-        if (raidTier == null) return itemStack;
+        if (raidTier == null) return ItemStack.EMPTY;
         return RaidDensShadowedHeartsCompat.getRandomScent();
     }
 

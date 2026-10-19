@@ -26,7 +26,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -36,15 +36,17 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib.animatable.GeoAnimatable;
-import software.bernie.geckolib.animatable.GeoBlockEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoAnimatable;
+import com.geckolib.animatable.GeoBlockEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.util.GeckoLibUtil;
 
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
@@ -61,8 +63,8 @@ public abstract class RaidCrystalBlockEntity extends BlockEntity implements GeoB
     private int checkingHeight;
 
     private UUID uuid;
-    private ResourceLocation raidBucket;
-    private ResourceLocation raidBoss;
+    private Identifier raidBucket;
+    private Identifier raidBoss;
 
     private RaidResetContext lastReset;
     private boolean isOpen;
@@ -137,7 +139,7 @@ public abstract class RaidCrystalBlockEntity extends BlockEntity implements GeoB
             BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos(blockPos.getX(), this.lastCheckedY + 1, blockPos.getZ());
 
             for (int i = 0; i < 10 && this.checkingHeight < maxHeight; i++) {
-                if (level.getBlockState(mutableBlockPos).getLightBlock(level, mutableBlockPos) >= 15) {
+                if (level.getBlockState(mutableBlockPos).isSolidRender()) {
                     this.beamHeight = this.checkingHeight;
                     this.lastCheckedY = blockPos.getY() - 1;
                     return;
@@ -165,7 +167,7 @@ public abstract class RaidCrystalBlockEntity extends BlockEntity implements GeoB
 
         RaidCycleMode cycleMode = blockState.getValue(RaidCrystalBlock.CYCLE_MODE);
         if (cycleMode == RaidCycleMode.CONFIG) cycleMode = CobblemonRaidDens.CONFIG.cycle_mode;
-        ResourceLocation bossLocation = switch (cycleMode) {
+        Identifier bossLocation = switch (cycleMode) {
             case RaidCycleMode.NONE -> this.generateFromExisting(level, blockState, cycleMode);
             case RaidCycleMode.BUCKET -> this.generateFromBucket(level, blockState, cycleMode);
             default -> this.generateRandom(level, blockState, cycleMode);
@@ -198,7 +200,7 @@ public abstract class RaidCrystalBlockEntity extends BlockEntity implements GeoB
         }, level.getServer());
     }
 
-    private ResourceLocation generateFromBucket(Level level, BlockState blockState, RaidCycleMode cycleMode) {
+    private Identifier generateFromBucket(Level level, BlockState blockState, RaidCycleMode cycleMode) {
         if (this.raidBucket == null) this.raidBucket = RaidBucketRegistry.getRandomBucket(level.getRandom(), level.getBiome(this.getBlockPos()));
         if (this.raidBucket == null) return this.generateRandom(level, blockState, cycleMode);
         RaidBucket bucket = RaidBucketRegistry.getBucket(this.raidBucket);
@@ -206,17 +208,17 @@ public abstract class RaidCrystalBlockEntity extends BlockEntity implements GeoB
             this.raidBucket = null;
             return this.generateFromBucket(level, blockState, cycleMode);
         }
-        ResourceLocation boss = bucket.getRandomRaidBoss(level.getRandom(), level);
+        Identifier boss = bucket.getRandomRaidBoss(level.getRandom(), level);
         return boss == null ? this.generateRandom(level, blockState, cycleMode) : boss;
     }
 
-    private ResourceLocation generateRandom(Level level, BlockState blockState, RaidCycleMode cycleMode) {
+    private Identifier generateRandom(Level level, BlockState blockState, RaidCycleMode cycleMode) {
         RaidTier tier = cycleMode.canCycleTier() ? RaidTier.getWeightedRandom(level.getRandom(), level) : blockState.getValue(RaidCrystalBlock.RAID_TIER);
         RaidType type = cycleMode.canCycleType() ? null : blockState.getValue(RaidCrystalBlock.RAID_TYPE);
         return RaidRegistry.getRandomRaidBoss(level.getRandom(), level, tier, type, null);
     }
 
-    private ResourceLocation generateFromExisting(Level level, BlockState blockState, RaidCycleMode cycleMode) {
+    private Identifier generateFromExisting(Level level, BlockState blockState, RaidCycleMode cycleMode) {
         return this.raidBoss == null ? this.generateRandom(level, blockState, cycleMode) : this.raidBoss;
     }
 
@@ -241,7 +243,7 @@ public abstract class RaidCrystalBlockEntity extends BlockEntity implements GeoB
         }
         pokemonEntity.getPokemon().setScaleModifier((float) (pokemonEntity.getPokemon().getScaleModifier() * scaleModifier));
         if (raidBoss.getNoAi()) pokemonEntity.setNoAi(true);
-        pokemonEntity.setInvulnerable(true);
+        pokemonEntity.setPermanentlyInvulnerable(true);
         pokemonEntity.setPersistenceRequired();
         ((IRaidAccessor) pokemonEntity).crd_setRaidId(this.getUuid());
 
@@ -257,7 +259,7 @@ public abstract class RaidCrystalBlockEntity extends BlockEntity implements GeoB
         if (raid.failedToStart()) return false;
         RaidHelper.ACTIVE_RAIDS.put(this.getUuid(), raid);
 
-        pokemonEntity.moveTo(region.getBossPos());
+        pokemonEntity.setPos(region.getBossPos());
         level.addFreshEntity(pokemonEntity);
 
         if (pokemonEntity.getPokemon().getAbility().getName().equals("imposter")) {
@@ -299,7 +301,6 @@ public abstract class RaidCrystalBlockEntity extends BlockEntity implements GeoB
         RaidRegionHelper.clearRegion(this.getUuid(), level);
 
         this.inactiveTicks = 0;
-        this.getLevel().getChunkAt(this.getBlockPos()).setUnsaved(true);
         this.setChanged();
         this.isOpen = false;
         this.setAspectSync(null);
@@ -317,7 +318,7 @@ public abstract class RaidCrystalBlockEntity extends BlockEntity implements GeoB
         return RaidRegistry.getRaidBoss(this.raidBoss);
     }
 
-    public ResourceLocation getRaidBossLocation() {
+    public Identifier getRaidBossLocation() {
         return this.raidBoss;
     }
 
@@ -347,11 +348,11 @@ public abstract class RaidCrystalBlockEntity extends BlockEntity implements GeoB
         this.uuid = uuid;
     }
 
-    public void setRaidBucket(ResourceLocation bucket) {
+    public void setRaidBucket(Identifier bucket) {
         this.raidBucket = bucket;
     }
 
-    public void setRaidBoss(ResourceLocation raidBoss, long gameTime) {
+    public void setRaidBoss(Identifier raidBoss, long gameTime) {
         RaidHelper.resetClearedRaids(this.getUuid());
         this.resetClears();
         this.inactiveTicks = 0;
@@ -426,16 +427,16 @@ public abstract class RaidCrystalBlockEntity extends BlockEntity implements GeoB
     }
 
     @Override
-    protected void loadAdditional(CompoundTag compoundTag, HolderLookup.@NotNull Provider provider) {
-        this.clears = compoundTag.getInt("raid_cleared");
-        this.lastReset = RaidResetContext.load(compoundTag.getCompound("reset_context"));
+    protected void loadAdditional(ValueInput input) {
+        this.clears = input.getIntOr("raid_cleared", 0);
+        this.lastReset = input.read("reset_context", CompoundTag.CODEC).map(RaidResetContext::load).orElse(null);
 
-        if (compoundTag.contains("uuid")) this.uuid = UUID.fromString(compoundTag.getString("uuid"));
+        if (input.getString("uuid").isPresent()) this.uuid = UUID.fromString(input.getStringOr("uuid", ""));
         else this.uuid = UUID.randomUUID();
-        if (compoundTag.contains("raid_bucket")) this.raidBucket = ResourceLocation.parse(compoundTag.getString("raid_bucket"));
-        if (compoundTag.contains("raid_boss")) this.raidBoss = ResourceLocation.parse(compoundTag.getString("raid_boss"));
-        if (compoundTag.contains("is_open")) this.isOpen = true;
-        if (compoundTag.contains("raid_sync")) this.raidSync = RaidSyncContext.load(compoundTag.getCompound("raid_sync"));
+        if (input.getString("raid_bucket").isPresent()) this.raidBucket = Identifier.parse(input.getStringOr("raid_bucket", ""));
+        if (input.getString("raid_boss").isPresent()) this.raidBoss = Identifier.parse(input.getStringOr("raid_boss", ""));
+        this.isOpen = input.getBooleanOr("is_open", false);
+        this.raidSync = input.read("raid_sync", CompoundTag.CODEC).map(RaidSyncContext::load).orElse(null);
 
         if (this.getLevel() instanceof ServerLevel serverLevel && this.raidBoss != null) {
             Consumer<RaidBoss> consumer = boss -> {
@@ -448,15 +449,15 @@ public abstract class RaidCrystalBlockEntity extends BlockEntity implements GeoB
     }
 
     @Override
-    protected void saveAdditional(@NotNull CompoundTag compoundTag, HolderLookup.@NotNull Provider provider) {
-        compoundTag.putInt("raid_cleared", this.clears);
-        if (this.lastReset != null) compoundTag.put("reset_context", this.lastReset.save(new CompoundTag()));
+    protected void saveAdditional(ValueOutput output) {
+        output.putInt("raid_cleared", this.clears);
+        if (this.lastReset != null) output.store("reset_context", CompoundTag.CODEC, this.lastReset.save(new CompoundTag()));
 
-        if (this.uuid != null) compoundTag.putString("uuid", this.uuid.toString());
-        if (this.raidBucket != null) compoundTag.putString("raid_bucket", this.raidBucket.toString());
-        if (this.raidBoss != null) compoundTag.putString("raid_boss", this.raidBoss.toString());
-        if (this.isOpen) compoundTag.putBoolean("is_open", true);
-        if (this.raidSync != null) compoundTag.put("raid_sync", this.raidSync.save(new CompoundTag()));
+        if (this.uuid != null) output.putString("uuid", this.uuid.toString());
+        if (this.raidBucket != null) output.putString("raid_bucket", this.raidBucket.toString());
+        if (this.raidBoss != null) output.putString("raid_boss", this.raidBoss.toString());
+        if (this.isOpen) output.putBoolean("is_open", true);
+        if (this.raidSync != null) output.store("raid_sync", CompoundTag.CODEC, this.raidSync.save(new CompoundTag()));
 
         if (this.getLevel() instanceof ServerLevel serverLevel && this.raidBoss != null) {
             Consumer<RaidBoss> consumer = boss -> {
@@ -466,6 +467,18 @@ public abstract class RaidCrystalBlockEntity extends BlockEntity implements GeoB
             if (this.getRaidBoss() == null) RaidRegistry.requestRaidBoss(this.raidBoss, consumer, serverLevel.getServer());
             else consumer.accept(this.getRaidBoss());
         }
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        Level level = this.getLevel();
+        if (level != null && !level.isClientSide()) {
+            this.closeRaid();
+            if (state.getValue(RaidCrystalBlock.IS_NATURAL)) RaidHelper.resetClearedRaids(this.getUuid());
+            RaidInstance raid = RaidHelper.ACTIVE_RAIDS.get(this.getUuid());
+            if (raid != null) raid.closeRaid(level.getServer(), true);
+        }
+        super.preRemoveSideEffects(pos, state);
     }
 
     @Override
@@ -482,13 +495,12 @@ public abstract class RaidCrystalBlockEntity extends BlockEntity implements GeoB
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<GeoAnimatable>(this, "controller", state ->
+        controllers.add(new AnimationController<GeoAnimatable>("controller", state ->
             state.setAndContinue(RawAnimation.begin().thenLoop("animation.raid_den.sparkle")))
             .setCustomInstructionKeyframeHandler(event -> {
-                RaidCrystalBlockEntity blockEntity = (RaidCrystalBlockEntity) event.getAnimatable();
                 if (!CobblemonRaidDensClient.CLIENT_CONFIG.show_particles) return;
-                else if (!blockEntity.isActive(blockEntity.getBlockState())) return;
-                else if (!blockEntity.canGenerateBoss(blockEntity.getBlockState())) return;
+                else if (!this.isActive(this.getBlockState())) return;
+                else if (!this.canGenerateBoss(this.getBlockState())) return;
                 RaidCrystalSparkleRenderer.sparkle(this);
             })
         );

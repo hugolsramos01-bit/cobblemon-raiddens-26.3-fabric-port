@@ -287,7 +287,7 @@
               "function": "cobblemonraiddens:tm_type_function"
             }
           ],
-          "name": "minecraft:air",
+          "name": "minecraft:paper",
           "weight": 5
         }
       ],
@@ -322,7 +322,7 @@
               "function": "minecraft:set_count"
             }
           ],
-          "name": "minecraft:air"
+          "name": "minecraft:paper"
         }
       ],
       "rolls": 1.0
@@ -352,7 +352,7 @@
               "function": "minecraft:set_count"
             }
           ],
-          "name": "minecraft:air"
+          "name": "minecraft:paper"
         }
       ],
       "rolls": 1.0
@@ -382,7 +382,7 @@
               "function": "minecraft:set_count"
             }
           ],
-          "name": "minecraft:air"
+          "name": "minecraft:paper"
         }
       ],
       "rolls": 1.0
@@ -412,7 +412,7 @@
               "function": "minecraft:set_count"
             }
           ],
-          "name": "minecraft:air",
+          "name": "minecraft:paper",
           "weight": 5
         },
         {
@@ -454,7 +454,7 @@
               "function": "cobblemonraiddens:tm_type_function"
             }
           ],
-          "name": "minecraft:air",
+          "name": "minecraft:paper",
           "weight": 2
         },
         {

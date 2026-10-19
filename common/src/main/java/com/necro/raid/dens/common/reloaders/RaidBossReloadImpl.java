@@ -4,7 +4,7 @@ import com.google.gson.JsonObject;
 import com.necro.raid.dens.common.CobblemonRaidDens;
 import com.necro.raid.dens.common.data.raid.RaidBoss;
 import com.necro.raid.dens.common.registry.RaidRegistry;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class RaidBossReloadImpl extends AbstractReloadImpl {
     public RaidBossReloadImpl() {
@@ -18,7 +18,7 @@ public class RaidBossReloadImpl extends AbstractReloadImpl {
     }
 
     @Override
-    protected void onLoad(ResourceLocation key, JsonObject object) {
+    protected void onLoad(Identifier key, JsonObject object) {
         RaidBoss raidBoss = RaidBoss.GSON.fromJson(object, RaidBoss.class);
         raidBoss.setId(key);
         raidBoss.applyDefaults();
@@ -26,7 +26,7 @@ public class RaidBossReloadImpl extends AbstractReloadImpl {
     }
 
     @Override
-    protected void onError(ResourceLocation id, Exception e) {
+    protected void onError(Identifier id, Exception e) {
         CobblemonRaidDens.LOGGER.error("Failed to load raid boss {}", id, e);
     }
 

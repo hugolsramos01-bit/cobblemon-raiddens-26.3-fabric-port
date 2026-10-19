@@ -28,10 +28,10 @@ import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.DimensionArgument;
-import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
@@ -47,7 +47,7 @@ public class RaidDenCommands {
     public static final SuggestionProvider<CommandSourceStack> RAID_BOSSES = (context, builder) -> {
         String remaining = builder.getRemaining().toLowerCase(Locale.ROOT);
 
-        for (ResourceLocation id : RaidRegistry.getAll()) {
+        for (Identifier id : RaidRegistry.getAll()) {
             if (id.toString().toLowerCase(Locale.ROOT).startsWith(remaining)) {
                 builder.suggest(id.toString());
             }
@@ -61,7 +61,7 @@ public class RaidDenCommands {
     public static final SuggestionProvider<CommandSourceStack> RAID_BUCKETS = (context, builder) -> {
         String remaining = builder.getRemaining().toLowerCase(Locale.ROOT);
 
-        for (ResourceLocation id : RaidBucketRegistry.getAll()) {
+        for (Identifier id : RaidBucketRegistry.getAll()) {
             if (id.toString().toLowerCase(Locale.ROOT).startsWith(remaining)) {
                 builder.suggest(id.toString());
             }
@@ -152,17 +152,17 @@ public class RaidDenCommands {
                 context,
                 BlockPosArgument.getBlockPos(context, "position"),
                 hasDimensionArg ? DimensionArgument.getDimension(context, "dimension") : context.getSource().getLevel(),
-                (ResourceLocation) null,
+                (Identifier) null,
                 null,
                 true
             ))
             .then(Commands.literal("boss")
-                .then(addBossOptions(Commands.argument("boss", ResourceLocationArgument.id()).suggests(RaidDenCommands.RAID_BOSSES),
+                .then(addBossOptions(Commands.argument("boss", IdentifierArgument.id()).suggests(RaidDenCommands.RAID_BOSSES),
                     (context, cycleMode, canReset) -> createRaidDen(
                         context,
                         BlockPosArgument.getBlockPos(context, "position"),
                         hasDimensionArg ? DimensionArgument.getDimension(context, "dimension") : context.getSource().getLevel(),
-                        ResourceLocationArgument.getId(context, "boss"),
+                        IdentifierArgument.getId(context, "boss"),
                         cycleMode,
                         canReset
                     )
@@ -181,12 +181,12 @@ public class RaidDenCommands {
                 ))
             )
             .then(Commands.literal("bucket")
-                .then(addBucketOptions(Commands.argument("bucket", ResourceLocationArgument.id()).suggests(RaidDenCommands.RAID_BUCKETS),
+                .then(addBucketOptions(Commands.argument("bucket", IdentifierArgument.id()).suggests(RaidDenCommands.RAID_BUCKETS),
                     (context, cycleMode, canReset) -> createRaidDenWithBucket(
                         context,
                         BlockPosArgument.getBlockPos(context, "position"),
                         hasDimensionArg ? DimensionArgument.getDimension(context, "dimension") : context.getSource().getLevel(),
-                        ResourceLocationArgument.getId(context, "bucket"),
+                        IdentifierArgument.getId(context, "bucket"),
                         canReset
                     )
                 ))
@@ -196,7 +196,7 @@ public class RaidDenCommands {
                     context,
                     BlockPosArgument.getBlockPos(context, "position"),
                     hasDimensionArg ? DimensionArgument.getDimension(context, "dimension") : context.getSource().getLevel(),
-                    (ResourceLocation) null,
+                    (Identifier) null,
                     cycleMode,
                     canReset
                 ))
@@ -211,7 +211,7 @@ public class RaidDenCommands {
     }
 
     private static void setCrystal(Level level, BlockPos blockPos, BlockState blockState, boolean canReset,
-                                   RaidCycleMode cycleMode, ResourceLocation location, @Nullable ResourceLocation bucket) {
+                                   RaidCycleMode cycleMode, Identifier location, @Nullable Identifier bucket) {
         RaidRegistry.requestRaidBoss(location, boss -> {
             level.setBlock(blockPos, blockState
                 .setValue(RaidCrystalBlock.ACTIVE, true)
@@ -229,11 +229,11 @@ public class RaidDenCommands {
         }, level.getServer());
     }
 
-    private static int createRaidDenFromExisting(Level level, RaidCrystalBlockEntity blockEntity, BlockPos blockPos, ResourceLocation location, RaidCycleMode cycleMode, boolean canReset) {
+    private static int createRaidDenFromExisting(Level level, RaidCrystalBlockEntity blockEntity, BlockPos blockPos, Identifier location, RaidCycleMode cycleMode, boolean canReset) {
         BlockState blockState = blockEntity.getBlockState();
         if (cycleMode == null) cycleMode = blockState.getValue(RaidCrystalBlock.CYCLE_MODE);
 
-        ResourceLocation bucket = null;
+        Identifier bucket = null;
         if (cycleMode == RaidCycleMode.BUCKET && location == null) {
             RaidBucket rBucket = blockEntity.getRaidBucket();
             if (rBucket != null) {
@@ -251,10 +251,10 @@ public class RaidDenCommands {
         return 1;
     }
 
-    private static int createRaidDenNew(Level level, BlockPos blockPos, ResourceLocation location, RaidCycleMode cycleMode, boolean canReset) {
+    private static int createRaidDenNew(Level level, BlockPos blockPos, Identifier location, RaidCycleMode cycleMode, boolean canReset) {
         if (cycleMode == null) cycleMode = RaidCycleMode.CONFIG;
 
-        ResourceLocation bucket = null;
+        Identifier bucket = null;
         if (cycleMode == RaidCycleMode.BUCKET && location == null) {
             bucket = RaidBucketRegistry.getRandomBucket(level.getRandom(), level.getBiome(blockPos));
             RaidBucket rBucket = RaidBucketRegistry.getBucket(bucket);
@@ -267,7 +267,7 @@ public class RaidDenCommands {
     }
 
     @SuppressWarnings("unused")
-    private static int createRaidDen(CommandContext<CommandSourceStack> context, BlockPos blockPos, ServerLevel level, ResourceLocation raidBoss, RaidCycleMode cycleMode, boolean canReset) {
+    private static int createRaidDen(CommandContext<CommandSourceStack> context, BlockPos blockPos, ServerLevel level, Identifier raidBoss, RaidCycleMode cycleMode, boolean canReset) {
         if (level.getBiome(blockPos).is(ModDimensions.RAID_DIM_BIOME)) return 0;
 
         BlockEntity blockEntity = level.getBlockEntity(blockPos);
@@ -292,8 +292,8 @@ public class RaidDenCommands {
         return createRaidDen(context, blockPos, level, RaidRegistry.getRandomRaidBoss(random, level, raidTier, type, null), cycleMode, canReset);
     }
 
-    private static int createRaidDenWithBucketFromExisting(Level level, BlockState blockState, BlockPos blockPos, ResourceLocation bucket, boolean canReset) {
-        ResourceLocation location = RaidBucketRegistry.getBucket(bucket).getRandomRaidBoss(level.getRandom(), level);
+    private static int createRaidDenWithBucketFromExisting(Level level, BlockState blockState, BlockPos blockPos, Identifier bucket, boolean canReset) {
+        Identifier location = RaidBucketRegistry.getBucket(bucket).getRandomRaidBoss(level.getRandom(), level);
         if (location == null) {
             RaidTier tier = RaidTier.getWeightedRandom(level.getRandom(), level);
             location = RaidRegistry.getRandomRaidBoss(level.getRandom(), level, tier, null, null);
@@ -303,8 +303,8 @@ public class RaidDenCommands {
         return 1;
     }
 
-    private static int createRaidDenWithBucketNew(Level level, BlockPos blockPos, ResourceLocation bucket, boolean canReset) {
-        ResourceLocation location = RaidBucketRegistry.getBucket(bucket).getRandomRaidBoss(level.getRandom(), level);
+    private static int createRaidDenWithBucketNew(Level level, BlockPos blockPos, Identifier bucket, boolean canReset) {
+        Identifier location = RaidBucketRegistry.getBucket(bucket).getRandomRaidBoss(level.getRandom(), level);
         if (location == null) location = RaidRegistry.getRandomRaidBoss(level.getRandom(), level);
 
         setCrystal(level, blockPos, ModBlocks.INSTANCE.getRaidCrystalBlock().defaultBlockState(), canReset, RaidCycleMode.BUCKET, location, bucket);
@@ -312,7 +312,7 @@ public class RaidDenCommands {
     }
 
     @SuppressWarnings("unused")
-    private static int createRaidDenWithBucket(CommandContext<CommandSourceStack> context, BlockPos blockPos, ServerLevel level, ResourceLocation bucket, boolean canReset) {
+    private static int createRaidDenWithBucket(CommandContext<CommandSourceStack> context, BlockPos blockPos, ServerLevel level, Identifier bucket, boolean canReset) {
         if (level.getBiome(blockPos).is(ModDimensions.RAID_DIM_BIOME)) return 0;
 
         BlockEntity blockEntity = level.getBlockEntity(blockPos);

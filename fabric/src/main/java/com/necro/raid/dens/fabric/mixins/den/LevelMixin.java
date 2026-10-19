@@ -20,9 +20,9 @@ public class LevelMixin {
 
     @Redirect(method = "setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;II)Z", at = @At(
         value = "INVOKE",
-        target  = "Lnet/minecraft/world/level/Level;blockUpdated(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;)V"
+        target  = "Lnet/minecraft/world/level/Level;updateNeighborsAt(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;)V"
     ))
     private void blockUpdatedInject(Level level, BlockPos blockPos, Block block) {
-        if (!RaidUtils.isRaidDimension(level)) level.blockUpdated(blockPos, block);
+        if (!RaidUtils.isRaidDimension(level)) level.updateNeighborsAt(blockPos, block, null);
     }
 }

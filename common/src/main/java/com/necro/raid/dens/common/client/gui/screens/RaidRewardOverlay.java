@@ -11,10 +11,10 @@ import com.necro.raid.dens.common.mixins.client.KeyMappingAccessor;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
@@ -23,7 +23,7 @@ import java.awt.*;
 import java.util.List;
 
 public class RaidRewardOverlay extends AbstractOverlay {
-    private static final ResourceLocation OVERLAY = ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/gui/popup/overlay.png");
+    private static final Identifier OVERLAY = Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/gui/popup/overlay.png");
     private static final int WIDTH = 100;
     private static final int HEIGHT = 70;
 
@@ -36,22 +36,22 @@ public class RaidRewardOverlay extends AbstractOverlay {
     }
 
     @Override
-    public void render(GuiGraphics guiGraphics, int maxX, int maxY, float partialTick) {
+    public void render(GuiGraphicsExtractor guiGraphics, int maxX, int maxY, float partialTick) {
         Font font = Minecraft.getInstance().font;
         int x = (int) ((maxX - WIDTH) * CobblemonRaidDensClient.CLIENT_CONFIG.raid_popup_x / 100.0);
         int y = (int) ((maxY - HEIGHT) * CobblemonRaidDensClient.CLIENT_CONFIG.raid_popup_y / 100.0);
 
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(x, y, 4000);
-        guiGraphics.blit(OVERLAY, 0, 0, 0, 0, WIDTH, HEIGHT, WIDTH, HEIGHT);
+        guiGraphics.pose().pushMatrix();
+        guiGraphics.pose().translate(x, y);
+        guiGraphics.blit(OVERLAY, 0, 0, WIDTH, HEIGHT, 0, 0, 1, 1);
 
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().scale(0.85f, 0.85f, 1.0f);
-        guiGraphics.drawCenteredString(font, Component.translatable("screen.cobblemonraiddens.reward.title").withStyle(ChatFormatting.GREEN), (int) (WIDTH / 1.7), 12, 16777215);
-        guiGraphics.pose().popPose();
+        guiGraphics.pose().pushMatrix();
+        guiGraphics.pose().scale(0.85f, 0.85f);
+        guiGraphics.centeredText(font, Component.translatable("screen.cobblemonraiddens.reward.title").withStyle(ChatFormatting.GREEN), (int) (WIDTH / 1.7), 12, 16777215);
+        guiGraphics.pose().popMatrix();
 
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().scale(0.5f, 0.5f, 1.0f);
+        guiGraphics.pose().pushMatrix();
+        guiGraphics.pose().scale(0.5f, 0.5f);
         MutableComponent component;
 
         if (this.isCatchable()) {
@@ -75,20 +75,20 @@ public class RaidRewardOverlay extends AbstractOverlay {
         List<FormattedCharSequence> wrapped = font.split(component, WIDTH * 2 - 16);
         int textY = wrapped.size() > 1 ? 44 : 52;
         for (FormattedCharSequence text : wrapped) {
-            guiGraphics.drawCenteredString(font, text, WIDTH, textY, 16777215);
+            guiGraphics.centeredText(font, text, WIDTH, textY, 16777215);
             textY += font.lineHeight + 1;
         }
-        guiGraphics.pose().popPose();
+        guiGraphics.pose().popMatrix();
 
         if (!RaidDenKeybinds.MOUSE_KEYDOWN.isUnbound()) {
-            guiGraphics.pose().pushPose();
-            guiGraphics.pose().scale(0.5f, 0.5f, 1.0f);
+            guiGraphics.pose().pushMatrix();
+            guiGraphics.pose().scale(0.5f, 0.5f);
             Component key = getShorthand(((KeyMappingAccessor) RaidDenKeybinds.MOUSE_KEYDOWN).getKey());
-            guiGraphics.drawString(font, Component.translatable("screen.cobblemonraiddens.footer", key), 10, 119, 10197915, false);
-            guiGraphics.pose().popPose();
+            guiGraphics.text(font, Component.translatable("screen.cobblemonraiddens.footer", key), 10, 119, 10197915, false);
+            guiGraphics.pose().popMatrix();
         }
 
-        guiGraphics.pose().popPose();
+        guiGraphics.pose().popMatrix();
 
         if (this.isCatchable()) {
             RaidScreenComponents.ACCEPT_REWARD_BUTTON.setPos(x + 4, y + 40);

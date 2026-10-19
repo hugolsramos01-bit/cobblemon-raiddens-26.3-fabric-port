@@ -1,6 +1,5 @@
 package com.necro.raid.dens.fabric.blocks.block;
 
-import com.mojang.serialization.MapCodec;
 import com.necro.raid.dens.common.blocks.block.RaidCrystalBlock;
 import com.necro.raid.dens.fabric.blocks.entity.RaidCrystalBlockEntityFabric;
 import com.necro.raid.dens.fabric.blocks.FabricBlocks;
@@ -13,15 +12,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 
 public class RaidCrystalBlockFabric extends RaidCrystalBlock {
-    public static final MapCodec<RaidCrystalBlockFabric> CODEC = simpleCodec(RaidCrystalBlockFabric::new);
-
     public RaidCrystalBlockFabric(Properties settings) {
         super(settings);
-    }
-
-    @Override
-    protected @NotNull MapCodec<RaidCrystalBlockFabric> codec() {
-        return CODEC;
     }
 
     @Override

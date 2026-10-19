@@ -1,7 +1,6 @@
 package com.necro.raid.dens.common;
 
 import com.cobblemon.mod.common.api.Priority;
-import com.cobblemon.mod.common.api.battles.model.BattleEndResult;
 import com.cobblemon.mod.common.api.battles.model.PokemonBattle;
 import com.cobblemon.mod.common.api.battles.model.actor.ActorType;
 import com.cobblemon.mod.common.api.events.CobblemonEvents;
@@ -130,23 +129,12 @@ public class CobblemonRaidDens {
             return Unit.INSTANCE;
         });
 
-        if (ModCompat.COBBLEMON.isNewerThanOrEqual("1.8.2")) {
-            CobblemonEvents.BATTLE_ENDED.subscribe(Priority.NORMAL, event -> {
-                if (!((IRaidBattle) event.getBattle()).crd_isRaidBattle()) return Unit.INSTANCE;
-                if (event.getResult() == BattleEndResult.VICTORY && event.getBattle().getWinners().stream().anyMatch(actor -> actor.getType() == ActorType.PLAYER)) return Unit.INSTANCE;
-                raidFailEvent(null, event.getBattle(), false);
-                return Unit.INSTANCE;
-            });
-        }
-        else {
-            CobblemonEvents.BATTLE_VICTORY.subscribe(Priority.NORMAL, event -> {
-                BattlePokemon battlePokemon = event.getWinners().getFirst().getActivePokemon().getFirst().getBattlePokemon();
-                if (battlePokemon == null || battlePokemon.getEntity() == null) return Unit.INSTANCE;
-                else if (!((IRaidAccessor) battlePokemon.getEntity()).crd_isRaidBoss()) return Unit.INSTANCE;
-                raidFailEvent(null, event.getBattle(), false);
-                return Unit.INSTANCE;
-            });
-        }
+        CobblemonEvents.BATTLE_VICTORY.subscribe(Priority.NORMAL, event -> {
+            if (!((IRaidBattle) event.getBattle()).crd_isRaidBattle()) return Unit.INSTANCE;
+            if (event.getWinners().stream().anyMatch(actor -> actor.getType() == ActorType.PLAYER)) return Unit.INSTANCE;
+            raidFailEvent(null, event.getBattle(), false);
+            return Unit.INSTANCE;
+        });
     }
 
     private static void raidFailEvent(@Nullable ServerPlayer player, PokemonBattle battle, boolean ignoreLives) {

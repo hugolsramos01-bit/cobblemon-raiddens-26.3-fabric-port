@@ -31,7 +31,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import org.jetbrains.annotations.NotNull;
@@ -40,7 +40,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 public record RaidChallengePacket(int targetedEntityId, UUID selectedPokemonId, BattleFormat battleFormat) implements CustomPacketPayload, ServerPacket {
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raid_challenge");
+    public static final Identifier ID = Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raid_challenge");
     public static final Type<RaidChallengePacket> PACKET_TYPE = new Type<>(ID);
     public static final StreamCodec<FriendlyByteBuf, RaidChallengePacket> CODEC = StreamCodec.ofMember(RaidChallengePacket::write, RaidChallengePacket::read);
 
@@ -66,12 +66,12 @@ public record RaidChallengePacket(int targetedEntityId, UUID selectedPokemonId, 
         else if (!((IRaidAccessor) pokemonEntity).crd_isRaidBoss()) return;
 
         if (((IRaidAccessor) pokemonEntity).crd_getRaidState() == RaidState.FAILED) {
-            player.displayClientMessage(ComponentUtils.getErrorMessage("message.cobblemonraiddens.raid.has_fainted"), true);
+            player.sendOverlayMessage(ComponentUtils.getErrorMessage("message.cobblemonraiddens.raid.has_fainted"));
             return;
         }
 
         if (!RaidJoinHelper.isParticipating(player, false) && RaidUtils.isRaidDimension(player.level())) {
-            player.displayClientMessage(ComponentUtils.getErrorMessage("message.cobblemonraiddens.raid.not_participating"), true);
+            player.sendOverlayMessage(ComponentUtils.getErrorMessage("message.cobblemonraiddens.raid.not_participating"));
             return;
         }
 
@@ -80,30 +80,30 @@ public record RaidChallengePacket(int targetedEntityId, UUID selectedPokemonId, 
         RaidInstance raid = RaidHelper.ACTIVE_RAIDS.getOrDefault(raidId, null);
         if (raid == null) return;
         else if (raid.hasFailed(player)) {
-            player.displayClientMessage(ComponentUtils.getErrorMessage("message.cobblemonraiddens.raid.has_fainted"), true);
+            player.sendOverlayMessage(ComponentUtils.getErrorMessage("message.cobblemonraiddens.raid.has_fainted"));
             return;
         }
         else if (boss.getMaxPlayers() != -1 && raid.getBattles().size() >= boss.getMaxPlayers()) {
-            player.displayClientMessage(ComponentUtils.getErrorMessage("message.cobblemonraiddens.raid.lobby_is_full"), true);
+            player.sendOverlayMessage(ComponentUtils.getErrorMessage("message.cobblemonraiddens.raid.lobby_is_full"));
             return;
         }
 
         Pokemon pokemon = PlayerExtensionsKt.party(player).get(this.selectedPokemonId);
         if (pokemon == null) return;
         else if (RaidUtils.isPokemonBlacklisted(pokemon)) {
-            player.displayClientMessage(ComponentUtils.getErrorMessage(Component.translatable("message.cobblemonraiddens.raid.forbidden_pokemon", pokemon.getSpecies().getTranslatedName())), true);
+            player.sendOverlayMessage(ComponentUtils.getErrorMessage(Component.translatable("message.cobblemonraiddens.raid.forbidden_pokemon", pokemon.getSpecies().getTranslatedName())));
             return;
         }
         else if (RaidUtils.isAbilityBlacklisted(pokemon.getAbility())) {
-            player.displayClientMessage(ComponentUtils.getErrorMessage(Component.translatable("message.cobblemonraiddens.raid.forbidden_ability", Component.translatable(pokemon.getAbility().getDisplayName()))), true);
+            player.sendOverlayMessage(ComponentUtils.getErrorMessage(Component.translatable("message.cobblemonraiddens.raid.forbidden_ability", Component.translatable(pokemon.getAbility().getDisplayName()))));
             return;
         }
-        else if (RaidUtils.isHeldItemBlacklisted(pokemon.getHeldItem$common())) {
-            player.displayClientMessage(ComponentUtils.getErrorMessage(Component.translatable("message.cobblemonraiddens.raid.forbidden_held_item", pokemon.getHeldItem$common().getDisplayName())), true);
+        else if (RaidUtils.isHeldItemBlacklisted(pokemon.heldItem())) {
+            player.sendOverlayMessage(ComponentUtils.getErrorMessage(Component.translatable("message.cobblemonraiddens.raid.forbidden_held_item", pokemon.heldItem().getDisplayName())));
             return;
         }
         else if (pokemon.isFainted()) {
-            player.displayClientMessage(ComponentUtils.getErrorMessage(Component.translatable("message.cobblemonraiddens.raid.fainted_lead", pokemon.getSpecies().getTranslatedName())), true);
+            player.sendOverlayMessage(ComponentUtils.getErrorMessage(Component.translatable("message.cobblemonraiddens.raid.fainted_lead", pokemon.getSpecies().getTranslatedName())));
             return;
         }
 

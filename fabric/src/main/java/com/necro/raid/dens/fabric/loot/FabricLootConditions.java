@@ -4,19 +4,19 @@ import com.necro.raid.dens.common.CobblemonRaidDens;
 import com.necro.raid.dens.common.loot.condition.BonusLootCondition;
 import com.necro.raid.dens.common.loot.condition.RaidPouchCondition;
 import com.necro.raid.dens.common.loot.condition.RaidLootConditions;
-import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.storage.loot.predicates.LootItemConditionType;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import com.mojang.serialization.MapCodec;
 
 public class FabricLootConditions {
-    private static Holder<LootItemConditionType> register(String name, LootItemConditionType type) {
-        return Holder.direct(Registry.register(BuiltInRegistries.LOOT_CONDITION_TYPE, ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, name), type));
+    private static <T extends LootItemCondition> MapCodec<T> register(String name, MapCodec<T> codec) {
+        return (MapCodec<T>) Registry.register(BuiltInRegistries.LOOT_CONDITION_TYPE, Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, name), codec);
     }
 
     public static void registerLootConditions() {
-        RaidLootConditions.RAID_POUCH_CONDITION = register("raid_pouch_condition", RaidPouchCondition.TYPE);
-        RaidLootConditions.BONUS_LOOT_CONDITION = register("bonus_loot_condition", BonusLootCondition.TYPE);
+        RaidLootConditions.RAID_POUCH_CONDITION = register("raid_pouch_condition", RaidPouchCondition.CODEC);
+        RaidLootConditions.BONUS_LOOT_CONDITION = register("bonus_loot_condition", BonusLootCondition.CODEC);
     }
 }

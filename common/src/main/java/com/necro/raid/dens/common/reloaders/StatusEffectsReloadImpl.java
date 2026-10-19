@@ -1,7 +1,7 @@
 package com.necro.raid.dens.common.reloaders;
 
 import com.necro.raid.dens.common.CobblemonRaidDens;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import org.apache.commons.lang3.NotImplementedException;
 import org.jetbrains.annotations.NotNull;
@@ -42,7 +42,7 @@ public class StatusEffectsReloadImpl extends AbstractReloadImpl {
     }
 
     @Override
-    protected void onError(ResourceLocation id, Exception e) {
+    protected void onError(Identifier id, Exception e) {
         CobblemonRaidDens.LOGGER.error("Failed to load status effect {}", id, e);
     }
 

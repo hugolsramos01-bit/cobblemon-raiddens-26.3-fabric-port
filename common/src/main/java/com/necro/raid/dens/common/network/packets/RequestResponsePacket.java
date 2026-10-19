@@ -16,13 +16,13 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.NotNull;
 
 public record RequestResponsePacket(boolean accept, String player) implements CustomPacketPayload, ServerPacket {
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "request_response");
+    public static final Identifier ID = Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "request_response");
     public static final Type<RequestResponsePacket> PACKET_TYPE = new Type<>(ID);
     public static final StreamCodec<FriendlyByteBuf, RequestResponsePacket> CODEC = StreamCodec.ofMember(RequestResponsePacket::write, RequestResponsePacket::read);
 
@@ -53,7 +53,7 @@ public record RequestResponsePacket(boolean accept, String player) implements Cu
 
     private void acceptRequest(ServerPlayer host, Player player, RaidCrystalBlockEntity blockEntity) {
         if (blockEntity.isFull()) {
-            host.displayClientMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.raid.lobby_is_full"), true);
+            host.sendOverlayMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.raid.lobby_is_full"));
             return;
         }
 
@@ -63,17 +63,17 @@ public record RequestResponsePacket(boolean accept, String player) implements Cu
         RaidRegion region = RaidRegionHelper.getRegion(blockEntity.getUuid());
 
         if (region != null && RaidJoinHelper.isInQueue(player) && !RaidJoinHelper.isParticipating(player, false)) {
-            assert player.getServer() != null;
+            assert player.level().getServer() != null;
             RaidJoinHelper.removeFromQueue(player, false);
             if (!RaidJoinHelper.addParticipant(player, blockEntity.getUuid(), false, true)) return;
 
             RaidHelper.ACTIVE_RAIDS.get(blockEntity.getUuid()).addPlayer((ServerPlayer) player);
-            RaidUtils.teleportPlayerToRaid((ServerPlayer) player, player.getServer(), region);
+            RaidUtils.teleportPlayerToRaid((ServerPlayer) player, player.level().getServer(), region);
             blockEntity.syncAspects((ServerPlayer) player);
         }
         else {
             RaidJoinHelper.removeFromQueue(player, false);
-            host.displayClientMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.raid.request_time_out"), true);
+            host.sendOverlayMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.raid.request_time_out"));
         }
     }
 
@@ -81,13 +81,13 @@ public record RequestResponsePacket(boolean accept, String player) implements Cu
         if (RaidJoinHelper.isInQueue(player)) {
             RaidJoinHelper.removeFromQueue(player, true);
             RaidHelper.REQUEST_QUEUE.get(host.getUUID()).removePlayer(player);
-            player.displayClientMessage(ComponentUtils.getSystemMessage(
-                Component.translatable("message.cobblemonraiddens.raid.rejected_request", host.getName())), true
-            );
-            host.displayClientMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.raid.confirm_deny_request"), true);
+            player.sendOverlayMessage(ComponentUtils.getSystemMessage(
+                Component.translatable("message.cobblemonraiddens.raid.rejected_request", host.getName())
+            ));
+            host.sendOverlayMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.raid.confirm_deny_request"));
         }
         else {
-            host.displayClientMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.raid.request_time_out"), true);
+            host.sendOverlayMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.raid.request_time_out"));
         }
     }
 }

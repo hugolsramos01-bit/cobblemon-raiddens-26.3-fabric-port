@@ -1,10 +1,10 @@
 package com.necro.raid.dens.common.loot.predicate;
 
-import net.minecraft.advancements.critereon.ItemSubPredicate;
-import net.minecraft.core.Holder;
-
-@SuppressWarnings("unused")
-public class RaidLootPredicates {
-    public static Holder<ItemSubPredicate.Type<RaidTierPredicate>> ITEM_TIER_PREDICATE;
-    public static Holder<ItemSubPredicate.Type<RaidTypePredicate>> ITEM_TYPE_PREDICATE;
+/**
+ * 26.3 no longer exposes the legacy item sub-predicate registry. Raid pouch filters
+ * remain available through {@link com.necro.raid.dens.common.loot.condition.RaidPouchCondition}.
+ */
+@Deprecated(forRemoval = true)
+public final class RaidLootPredicates {
+    private RaidLootPredicates() {}
 }

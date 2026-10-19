@@ -119,12 +119,12 @@ public enum RaidTier implements StringRepresentable {
     }
 
     public static RaidTier getWeightedRandom(RandomSource random, Level level) {
-        String levelKey = level.dimension().location().toString();
+        String levelKey = level.dimension().identifier().toString();
         return RaidTier.getWeightedRandom(random, levelKey);
     }
 
     public double getWeight(Level level) {
-        String levelKey = level.dimension().location().toString();
+        String levelKey = level.dimension().identifier().toString();
         if (!RANDOM_MAP.containsKey(levelKey)) levelKey = "minecraft:overworld";
         return RANDOM_MAP.get(levelKey).getWeight(this);
     }

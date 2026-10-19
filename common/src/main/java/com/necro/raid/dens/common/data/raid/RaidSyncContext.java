@@ -23,8 +23,8 @@ public record RaidSyncContext(Set<String> aspects, List<String> moves) {
     }
 
     public static RaidSyncContext load(CompoundTag compoundTag) {
-        Set<String> aspects = compoundTag.getList("aspects", Tag.TAG_STRING).stream().map(Tag::getAsString).collect(Collectors.toSet());
-        List<String> moves = compoundTag.getList("moves", Tag.TAG_STRING).stream().map(Tag::getAsString).toList();
+        Set<String> aspects = compoundTag.getListOrEmpty("aspects").stream().flatMap(tag -> tag.asString().stream()).collect(Collectors.toSet());
+        List<String> moves = compoundTag.getListOrEmpty("moves").stream().flatMap(tag -> tag.asString().stream()).toList();
         return new RaidSyncContext(aspects, moves);
     }
 }

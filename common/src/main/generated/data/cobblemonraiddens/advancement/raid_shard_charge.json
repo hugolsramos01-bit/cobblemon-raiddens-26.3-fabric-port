@@ -12,13 +12,12 @@
   },
   "display": {
     "announce_to_chat": false,
-    "background": "minecraft:textures/gui/advancements/backgrounds/adventure.png",
     "description": {
       "translate": "advancement.cobblemonraiddens.raid_shard_charge.description"
     },
     "icon": {
       "components": {
-          "cobblemonraiddens:raid_energy": 2147483647
+        "cobblemonraiddens:raid_energy": 2147483647
       },
       "count": 1,
       "id": "cobblemonraiddens:raid_shard"

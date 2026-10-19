@@ -27,7 +27,7 @@ public class CommandsMixin {
             if (i > 0) prefix.append(" ");
             prefix.append(parts[i]);
             if (RaidUtils.isCommandBlacklisted(prefix.toString())) {
-                player.displayClientMessage(ComponentUtils.getErrorMessage("error.cobblemonraiddens.command_blacklist"), true);
+                player.sendOverlayMessage(ComponentUtils.getErrorMessage("error.cobblemonraiddens.command_blacklist"));
                 ci.cancel();
             }
         }

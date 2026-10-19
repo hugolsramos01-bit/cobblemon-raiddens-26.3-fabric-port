@@ -6,7 +6,7 @@ import com.necro.raid.dens.common.CobblemonRaidDens;
 import com.necro.raid.dens.common.reloaders.StatusEffectsReloadImpl;
 import kotlin.Unit;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import org.graalvm.polyglot.Value;
 import org.jetbrains.annotations.NotNull;
@@ -15,8 +15,8 @@ import java.util.Map;
 
 public class StatusEffectsReloadListener extends StatusEffectsReloadImpl implements SimpleSynchronousResourceReloadListener {
     @Override
-    public ResourceLocation getFabricId() {
-        return ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "showdown/status_effects");
+    public Identifier getFabricId() {
+        return Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "showdown/status_effects");
     }
 
     @Override

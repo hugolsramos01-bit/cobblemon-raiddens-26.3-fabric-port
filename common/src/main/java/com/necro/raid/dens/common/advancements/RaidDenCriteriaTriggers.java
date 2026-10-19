@@ -5,8 +5,8 @@ import com.cobblemon.mod.common.pokemon.Pokemon;
 import com.necro.raid.dens.common.events.RaidEvents;
 import com.necro.raid.dens.common.data.raid.RaidTier;
 import kotlin.Unit;
-import net.minecraft.advancements.CriterionTrigger;
 import net.minecraft.advancements.CriterionTriggerInstance;
+import net.minecraft.advancements.triggers.CriterionTrigger;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerPlayer;
 

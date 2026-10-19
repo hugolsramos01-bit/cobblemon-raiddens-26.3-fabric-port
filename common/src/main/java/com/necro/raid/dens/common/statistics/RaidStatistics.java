@@ -4,20 +4,20 @@ import com.cobblemon.mod.common.api.Priority;
 import com.necro.raid.dens.common.CobblemonRaidDens;
 import com.necro.raid.dens.common.events.RaidEvents;
 import kotlin.Unit;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class RaidStatistics {
-    public static final ResourceLocation RAIDS_HOSTED = ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raids_hosted");
-    public static final ResourceLocation RAIDS_JOINED = ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raids_joined");
-    public static final ResourceLocation RAIDS_COMPLETED = ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raids_completed");
+    public static final Identifier RAIDS_HOSTED = Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raids_hosted");
+    public static final Identifier RAIDS_JOINED = Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raids_joined");
+    public static final Identifier RAIDS_COMPLETED = Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raids_completed");
 
-    public static final ResourceLocation TIER_ONE_COMPLETED = ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "tier_one_completed");
-    public static final ResourceLocation TIER_TWO_COMPLETED = ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "tier_two_completed");
-    public static final ResourceLocation TIER_THREE_COMPLETED = ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "tier_three_completed");
-    public static final ResourceLocation TIER_FOUR_COMPLETED = ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "tier_four_completed");
-    public static final ResourceLocation TIER_FIVE_COMPLETED = ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "tier_five_completed");
-    public static final ResourceLocation TIER_SIX_COMPLETED = ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "tier_six_completed");
-    public static final ResourceLocation TIER_SEVEN_COMPLETED = ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "tier_seven_completed");
+    public static final Identifier TIER_ONE_COMPLETED = Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "tier_one_completed");
+    public static final Identifier TIER_TWO_COMPLETED = Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "tier_two_completed");
+    public static final Identifier TIER_THREE_COMPLETED = Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "tier_three_completed");
+    public static final Identifier TIER_FOUR_COMPLETED = Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "tier_four_completed");
+    public static final Identifier TIER_FIVE_COMPLETED = Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "tier_five_completed");
+    public static final Identifier TIER_SIX_COMPLETED = Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "tier_six_completed");
+    public static final Identifier TIER_SEVEN_COMPLETED = Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "tier_seven_completed");
 
     public static void init() {
         RaidEvents.RAID_JOIN.subscribe(Priority.LOWEST, event -> {
@@ -30,7 +30,7 @@ public class RaidStatistics {
             if (!event.isWin()) return Unit.INSTANCE;
             event.player().awardStat(RAIDS_COMPLETED);
 
-            ResourceLocation tier = switch (event.raidBoss().getTier()) {
+            Identifier tier = switch (event.raidBoss().getTier()) {
                 case TIER_ONE -> TIER_ONE_COMPLETED;
                 case TIER_TWO -> TIER_TWO_COMPLETED;
                 case TIER_THREE -> TIER_THREE_COMPLETED;

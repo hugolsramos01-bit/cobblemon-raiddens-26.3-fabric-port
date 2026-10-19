@@ -8,7 +8,7 @@ import com.necro.raid.dens.common.util.RaidUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.PalettedContainer;
+import net.minecraft.world.level.chunk.PalettedContainerFactory;
 import net.minecraft.world.level.levelgen.structure.templatesystem.*;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -33,9 +34,9 @@ public class RaidRegion {
 
     private final BlockPos centre;
     private final AABB bound;
-    private ResourceLocation structure;
+    private Identifier structure;
 
-    public RaidRegion(BlockPos centre, ResourceLocation structure) {
+    public RaidRegion(BlockPos centre, Identifier structure) {
         this.centre = centre;
         this.bound = new AABB(centre.getX() - RADIUS, -64, centre.getZ() - RADIUS, centre.getX() + RADIUS, 128, centre.getZ() + RADIUS);
         this.structure = structure;
@@ -50,7 +51,7 @@ public class RaidRegion {
     }
 
     public BlockPos getOffset() {
-        return BlockPos.containing(RaidDenRegistry.getOffset(this.structure).add(this.centre.getBottomCenter()));
+        return BlockPos.containing(RaidDenRegistry.getOffset(this.structure).add(Vec3.atBottomCenterOf(this.centre)));
     }
 
     public Vec3 getPlayerPos() {
@@ -93,23 +94,23 @@ public class RaidRegion {
                     if (section == null) continue;
 
                     if (!section.hasOnlyAir()) {
-                        Registry<Biome> registry = level.registryAccess().registryOrThrow(Registries.BIOME);
+                        Registry<Biome> registry = level.registryAccess().lookupOrThrow(Registries.BIOME);
                         chunk.getSections()[i] = new LevelChunkSection(
-                            new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, Blocks.AIR.defaultBlockState(), PalettedContainer.Strategy.SECTION_STATES),
-                            new PalettedContainer<>(registry.asHolderIdMap(), registry.getHolderOrThrow(ModDimensions.RAID_DIM_BIOME), PalettedContainer.Strategy.SECTION_BIOMES)
+                            new PalettedContainer<>(Blocks.AIR.defaultBlockState(), net.minecraft.world.level.chunk.Strategy.createForBlockStates(Block.BLOCK_STATE_REGISTRY)),
+                            PalettedContainerFactory.create(level.registryAccess()).createForBiomes()
                         );
                         section.recalcBlockCounts();
                     }
                 }
                 chunk.initializeLightSources();
                 level.getChunkSource().getLightEngine().lightChunk(chunk, false);
-                chunk.setUnsaved(true);
+                chunk.markUnsaved();
             }
         }
     }
 
     public void placeStructure(ServerLevel level) {
-        StructureTemplateManager manager = level.getServer().getStructureManager();
+        StructureTemplateManager manager = level.getStructureTemplateManager();
         StructureTemplate template = manager.get(this.structure).orElseGet(() -> {
             this.structure = RaidDenRegistry.DEFAULT;
             return manager.getOrCreate(this.structure);
@@ -126,12 +127,12 @@ public class RaidRegion {
 
         level.setBlock(this.centre(), ModBlocks.INSTANCE.getRaidHomeBlock().defaultBlockState(), 2);
 
-        ChunkPos chunkPos = new ChunkPos(this.centre());
-        level.getChunkSource().addRegionTicket(TicketType.FORCED, chunkPos, 1, chunkPos);
+        ChunkPos chunkPos = ChunkPos.containing(this.centre());
+        level.setChunkForced(chunkPos.x(), chunkPos.z(), true);
     }
 
     public void removeRegionTicket(ServerLevel level) {
-        ChunkPos chunkPos = new ChunkPos(this.centre());
-        level.getChunkSource().removeRegionTicket(TicketType.FORCED, chunkPos, 1, chunkPos);
+        ChunkPos chunkPos = ChunkPos.containing(this.centre());
+        level.setChunkForced(chunkPos.x(), chunkPos.z(), false);
     }
 }

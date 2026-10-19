@@ -3,16 +3,14 @@ package com.necro.raid.dens.fabric.loot;
 import com.mojang.serialization.MapCodec;
 import com.necro.raid.dens.common.CobblemonRaidDens;
 import com.necro.raid.dens.common.loot.function.*;
-import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
-import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
 
 public class FabricLootFunctions {
-    private static <T extends LootItemFunction> Holder<LootItemFunctionType<T>> register(String name, MapCodec<T> mapCodec) {
-        return Holder.direct(Registry.register(BuiltInRegistries.LOOT_FUNCTION_TYPE, ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, name), new LootItemFunctionType<>(mapCodec)));
+    private static <T extends LootItemFunction> MapCodec<T> register(String name, MapCodec<T> mapCodec) {
+        return (MapCodec<T>) Registry.register(BuiltInRegistries.LOOT_FUNCTION_TYPE, Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, name), mapCodec);
     }
 
     public static void registerLootFunctions() {

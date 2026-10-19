@@ -1,8 +1,8 @@
 plugins {
-    id 'dev.architectury.loom' version '1.13-SNAPSHOT' apply false
-    id 'architectury-plugin' version '3.4-SNAPSHOT'
+    id 'dev.architectury.loom-no-remap' version '1.17.493' apply false
+    id 'architectury-plugin' version '3.5.170'
     id 'com.github.johnrengelman.shadow' version '8.1.1' apply false
-    id 'org.jetbrains.kotlin.jvm' version '2.2.10'
+    id 'org.jetbrains.kotlin.jvm' version '2.4.20'
 }
 
 architectury {
@@ -14,8 +14,10 @@ allprojects {
     version = rootProject.mod_version
 }
 
+def cobblemonSourceDir = findProperty('cobblemonRepo') ?: new File(rootDir, '../cobblemon-26.3-port').absolutePath
+
 subprojects {
-    apply plugin: 'dev.architectury.loom'
+    apply plugin: 'dev.architectury.loom-no-remap'
     apply plugin: 'architectury-plugin'
     apply plugin: 'org.jetbrains.kotlin.jvm'
 
@@ -31,7 +33,16 @@ subprojects {
     }
 
     repositories {
+        mavenLocal()
+        mavenCentral()
+        if (file("${cobblemonSourceDir}/deps").isDirectory()) {
+            maven { url = uri("${cobblemonSourceDir}/deps") }
+        }
         maven { url = "https://maven.impactdev.net/repository/development/" }
+        maven {
+            url = "https://www.cursemaven.com"
+            content { includeGroup("curse.maven") }
+        }
         maven { url = "https://thedarkcolour.github.io/KotlinForForge/"}
         maven { url = "https://api.modrinth.com/maven" }
         maven { url = "https://jitpack.io" }
@@ -39,9 +50,16 @@ subprojects {
             url = "https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/"
             content {
                 includeGroup("software.bernie.geckolib")
+                includeGroup("com.geckolib")
             }
         }
         maven { url = "https://maven.wispforest.io/releases" }
+        ivy {
+            name = "AccessoriesFabric26_3Fork"
+            url = uri("https://github.com/roggy666/accessories-26.3/releases/download/Fabric-26.3")
+            patternLayout { artifact("[artifact]-[revision].[ext]") }
+            metadataSources { artifact() }
+        }
         maven { url = "https://maven.su5ed.dev/releases" }
         maven {
             url "https://maven2.bai.lol"
@@ -59,16 +77,19 @@ subprojects {
 
     dependencies {
         minecraft "net.minecraft:minecraft:$rootProject.minecraft_version"
-        mappings loom.officialMojangMappings()
     }
 
     java {
-        sourceCompatibility = JavaVersion.VERSION_21
-        targetCompatibility = JavaVersion.VERSION_21
+        sourceCompatibility = JavaVersion.VERSION_25
+        targetCompatibility = JavaVersion.VERSION_25
         withSourcesJar()
     }
 
+    tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+        compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_25)
+    }
+
     tasks.withType(JavaCompile).configureEach {
-        it.options.release = 21
+        it.options.release = 25
     }
 }

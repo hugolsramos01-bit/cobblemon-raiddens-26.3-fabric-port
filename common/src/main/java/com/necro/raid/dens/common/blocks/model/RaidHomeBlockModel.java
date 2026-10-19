@@ -2,22 +2,23 @@ package com.necro.raid.dens.common.blocks.model;
 
 import com.necro.raid.dens.common.CobblemonRaidDens;
 import com.necro.raid.dens.common.blocks.entity.RaidHomeBlockEntity;
-import net.minecraft.resources.ResourceLocation;
-import software.bernie.geckolib.model.GeoModel;
+import net.minecraft.resources.Identifier;
+import com.geckolib.model.GeoModel;
+import com.geckolib.renderer.base.GeoRenderState;
 
 public class RaidHomeBlockModel extends GeoModel<RaidHomeBlockEntity> {
     @Override
-    public ResourceLocation getModelResource(RaidHomeBlockEntity blockEntity) {
-        return ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "geo/raid_crystal_block.geo.json");
+    public Identifier getModelResource(GeoRenderState renderState) {
+        return Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "geo/raid_crystal_block");
     }
 
     @Override
-    public ResourceLocation getTextureResource(RaidHomeBlockEntity blockEntity) {
-        return ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/block/raid_crystal_block.png");
+    public Identifier getTextureResource(GeoRenderState renderState) {
+        return Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/block/raid_crystal_block.png");
     }
 
     @Override
-    public ResourceLocation getAnimationResource(RaidHomeBlockEntity blockEntity) {
+    public Identifier getAnimationResource(RaidHomeBlockEntity blockEntity) {
         return null;
     }
 }

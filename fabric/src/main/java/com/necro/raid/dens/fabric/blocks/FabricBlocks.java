@@ -10,7 +10,9 @@ import com.necro.raid.dens.fabric.blocks.block.RaidCrystalBlockFabric;
 import com.necro.raid.dens.fabric.blocks.entity.RaidHomeBlockEntityFabric;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -28,7 +30,7 @@ public class FabricBlocks extends ModBlocks {
         registerBlockItem(name, itemFactory.apply(block));
         return Registry.register(
             BuiltInRegistries.BLOCK,
-            ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, name),
+            Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, name),
             block
         );
     }
@@ -36,7 +38,7 @@ public class FabricBlocks extends ModBlocks {
     private static void registerBlockItem(String name, BlockItem blockItem) {
         Registry.register(
             BuiltInRegistries.ITEM,
-            ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, name),
+            Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, name),
             blockItem
         );
     }
@@ -44,24 +46,36 @@ public class FabricBlocks extends ModBlocks {
     public static void registerModBlocks() {
         RAID_CRYSTAL_BLOCK = registerBlock(
             "raid_crystal_block",
-            new RaidCrystalBlockFabric(ModBlocks.PROPERTIES),
-            block -> new RaidCrystalBlockItem(block, new Item.Properties())
+            new RaidCrystalBlockFabric(ModBlocks.PROPERTIES.setId(ResourceKey.create(
+                Registries.BLOCK,
+                Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raid_crystal_block")
+            ))),
+            block -> new RaidCrystalBlockItem(block, new Item.Properties().setId(ResourceKey.create(
+                Registries.ITEM,
+                Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raid_crystal_block")
+            )))
         );
         RAID_HOME_BLOCK = registerBlock(
             "raid_home_block",
-            new RaidHomeBlockFabric(ModBlocks.HOME_BLOCK_PROPERTIES),
-            block -> new RaidHomeBlockItem(block, new Item.Properties())
+            new RaidHomeBlockFabric(ModBlocks.HOME_BLOCK_PROPERTIES.setId(ResourceKey.create(
+                Registries.BLOCK,
+                Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raid_home_block")
+            ))),
+            block -> new RaidHomeBlockItem(block, new Item.Properties().setId(ResourceKey.create(
+                Registries.ITEM,
+                Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raid_home_block")
+            )))
         );
 
         RAID_CRYSTAL_BLOCK_ENTITY = Registry.register(
             BuiltInRegistries.BLOCK_ENTITY_TYPE,
-            ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raid_crystal_block_entity"),
-            BlockEntityType.Builder.of(RaidCrystalBlockEntityFabric::new, RAID_CRYSTAL_BLOCK).build()
+            Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raid_crystal_block_entity"),
+            new BlockEntityType<>(RaidCrystalBlockEntityFabric::new, java.util.Set.of(RAID_CRYSTAL_BLOCK))
         );
         RAID_HOME_BLOCK_ENTITY = Registry.register(
             BuiltInRegistries.BLOCK_ENTITY_TYPE,
-            ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raid_home_block_entity"),
-            BlockEntityType.Builder.of(RaidHomeBlockEntityFabric::new, RAID_HOME_BLOCK).build()
+            Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raid_home_block_entity"),
+            new BlockEntityType<>(RaidHomeBlockEntityFabric::new, java.util.Set.of(RAID_HOME_BLOCK))
         );
 
         INSTANCE = new FabricBlocks();

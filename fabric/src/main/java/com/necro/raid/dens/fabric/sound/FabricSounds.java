@@ -5,7 +5,7 @@ import com.necro.raid.dens.common.sound.ModSounds;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 
 public class FabricSounds {
@@ -21,7 +21,7 @@ public class FabricSounds {
     }
 
     private static Holder<SoundEvent> register(String name) {
-        ResourceLocation sound = ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, name);
+        Identifier sound = Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, name);
         return Registry.registerForHolder(BuiltInRegistries.SOUND_EVENT, sound, SoundEvent.createVariableRangeEvent(sound));
     }
 }

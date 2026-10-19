@@ -9,7 +9,7 @@ import com.necro.raid.dens.common.registry.store.BinaryRecordStore;
 import com.necro.raid.dens.common.registry.store.RegistryCache;
 import com.necro.raid.dens.common.util.RegistryMap;
 import kotlin.Pair;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
@@ -24,19 +24,19 @@ import java.util.function.Consumer;
 
 public class RaidRegistry {
     private static final long CACHE_EXPIRY_TICKS = 36_000L;
-    private static final AtomicReference<Map<ResourceLocation, RaidBoss>> PENDING = new AtomicReference<>(Map.of());
+    private static final AtomicReference<Map<Identifier, RaidBoss>> PENDING = new AtomicReference<>(Map.of());
 
-    private static BinaryRecordStore<ResourceLocation, RaidBoss> STORE;
-    private static RegistryCache<ResourceLocation, RaidBoss> CACHE;
-    private static Map<ResourceLocation, RaidBoss> LOADING = new HashMap<>();
+    private static BinaryRecordStore<Identifier, RaidBoss> STORE;
+    private static RegistryCache<Identifier, RaidBoss> CACHE;
+    private static Map<Identifier, RaidBoss> LOADING = new HashMap<>();
 
     public static final Map<RaidTier, BitSet> RAIDS_BY_TIER = new EnumMap<>(RaidTier.class);
     public static final Map<RaidType, BitSet> RAIDS_BY_TYPE = new EnumMap<>(RaidType.class);
     public static final RegistryMap<String, BitSet> RAIDS_BY_FEATURE = new RegistryMap<>(CustomRaidRegistries.FEATURE_REGISTRY);
-    public static final List<ResourceLocation> RAID_LIST = new ArrayList<>();
-    public static final Map<ResourceLocation, Integer> RAID_INDEX = new HashMap<>();
-    public static final Map<ResourceLocation, Set<ResourceLocation>> RAID_TAGS = new HashMap<>();
-    public static final Map<ResourceLocation, Set<ResourceLocation>> TAG_REVERSE_LOOKUP = new HashMap<>();
+    public static final List<Identifier> RAID_LIST = new ArrayList<>();
+    public static final Map<Identifier, Integer> RAID_INDEX = new HashMap<>();
+    public static final Map<Identifier, Set<Identifier>> RAID_TAGS = new HashMap<>();
+    public static final Map<Identifier, Set<Identifier>> TAG_REVERSE_LOOKUP = new HashMap<>();
 
     public static final Map<String, float[]> WEIGHTS_CACHE = new HashMap<>();
     public static final Map<String, int[]> INDEX_CACHE = new HashMap<>();
@@ -75,17 +75,17 @@ public class RaidRegistry {
             }
         }
 
-        Map<ResourceLocation, RaidBoss> snapshot = LOADING;
+        Map<Identifier, RaidBoss> snapshot = LOADING;
         LOADING = new HashMap<>();
         PENDING.set(snapshot);
 
-        BinaryRecordStore<ResourceLocation, RaidBoss> current = STORE;
+        BinaryRecordStore<Identifier, RaidBoss> current = STORE;
         if (current != null) persist(current, snapshot);
 
         CobblemonRaidDens.LOGGER.info("Registered {} raid bosses", size);
     }
 
-    private static void persist(BinaryRecordStore<ResourceLocation, RaidBoss> target, Map<ResourceLocation, RaidBoss> snapshot) {
+    private static void persist(BinaryRecordStore<Identifier, RaidBoss> target, Map<Identifier, RaidBoss> snapshot) {
         target.rebuildAsync(snapshot.values(), RaidBoss::getId).whenComplete((result, error) -> {
             if (error != null) {
                 CobblemonRaidDens.LOGGER.error("Failed to write raid boss storage, keeping bosses in memory", error);
@@ -95,28 +95,28 @@ public class RaidRegistry {
         });
     }
 
-    public static List<ResourceLocation> getAll() {
+    public static List<Identifier> getAll() {
         return RAID_LIST;
     }
 
     public static Collection<RaidBoss> getCache() {
-        RegistryCache<ResourceLocation, RaidBoss> current = CACHE;
+        RegistryCache<Identifier, RaidBoss> current = CACHE;
         if (current == null) return Optional.of(PENDING.get().values()).orElse(List.of());
         return current.getAll();
     }
 
-    public static CompletableFuture<Optional<RaidBoss>> requestRaidBoss(ResourceLocation location) {
+    public static CompletableFuture<Optional<RaidBoss>> requestRaidBoss(Identifier location) {
         if (location == null || RaidRegistry.isClosed()) return CompletableFuture.completedFuture(Optional.empty());
-        RegistryCache<ResourceLocation, RaidBoss> current = CACHE;
+        RegistryCache<Identifier, RaidBoss> current = CACHE;
         if (current == null) return CompletableFuture.completedFuture(Optional.ofNullable(PENDING.get().get(location)));
         return current.getAsync(location);
     }
 
-    public static void requestRaidBoss(ResourceLocation location, Consumer<RaidBoss> consumer, MinecraftServer server) {
+    public static void requestRaidBoss(Identifier location, Consumer<RaidBoss> consumer, MinecraftServer server) {
         requestRaidBoss(location, consumer, (id, error) -> {}, server);
     }
 
-    public static void requestRaidBoss(ResourceLocation location, Consumer<RaidBoss> consumer, BiConsumer<ResourceLocation, Throwable> errorConsumer, MinecraftServer server) {
+    public static void requestRaidBoss(Identifier location, Consumer<RaidBoss> consumer, BiConsumer<Identifier, Throwable> errorConsumer, MinecraftServer server) {
         requestRaidBoss(location).whenCompleteAsync((boss, error) -> {
             if (error != null || boss.isEmpty()) {
                 errorConsumer.accept(location, error);
@@ -126,45 +126,45 @@ public class RaidRegistry {
         }, server);
     }
 
-    public static @Nullable RaidBoss getRaidBoss(ResourceLocation location) {
+    public static @Nullable RaidBoss getRaidBoss(Identifier location) {
         if (location == null) return null;
-        RegistryCache<ResourceLocation, RaidBoss> current = CACHE;
+        RegistryCache<Identifier, RaidBoss> current = CACHE;
         if (current == null) return PENDING.get().get(location);
         return current.request(location);
     }
 
-    public static @Nullable RaidBoss getLoading(ResourceLocation location) {
+    public static @Nullable RaidBoss getLoading(Identifier location) {
         return LOADING.get(location);
     }
 
-    public static Pair<RaidTier, RaidType> getTierAndType(ResourceLocation location) {
+    public static Pair<RaidTier, RaidType> getTierAndType(Identifier location) {
         int index = RAID_INDEX.get(location);
         return new Pair<>(TIER_BY_INDEX[index], TYPE_BY_INDEX[index]);
     }
 
-    public static boolean exists(ResourceLocation location) {
+    public static boolean exists(Identifier location) {
         return RAID_INDEX.containsKey(location);
     }
 
-    public static void setTags(Map<ResourceLocation, Set<ResourceLocation>> tags) {
+    public static void setTags(Map<Identifier, Set<Identifier>> tags) {
         tags.forEach(RaidRegistry::addTags);
     }
 
-    public static void addTags(ResourceLocation tag, Set<ResourceLocation> bosses) {
+    public static void addTags(Identifier tag, Set<Identifier> bosses) {
         RAID_TAGS.computeIfAbsent(tag, set -> new HashSet<>()).addAll(bosses);
         bosses.forEach(boss -> TAG_REVERSE_LOOKUP.computeIfAbsent(boss, set -> new HashSet<>()).add(tag));
     }
 
-    public static Set<ResourceLocation> getTagsOfBoss(ResourceLocation boss) {
+    public static Set<Identifier> getTagsOfBoss(Identifier boss) {
         return new HashSet<>(TAG_REVERSE_LOOKUP.getOrDefault(boss, Set.of()));
     }
 
-    public static boolean isTag(ResourceLocation tag, ResourceLocation boss) {
+    public static boolean isTag(Identifier tag, Identifier boss) {
         if (!RAID_TAGS.containsKey(tag)) return false;
         return RAID_TAGS.get(tag).contains(boss);
     }
 
-    public static Set<ResourceLocation> getTagEntries(ResourceLocation tag) {
+    public static Set<Identifier> getTagEntries(Identifier tag) {
         return RAID_TAGS.getOrDefault(tag, new HashSet<>());
     }
 
@@ -179,7 +179,7 @@ public class RaidRegistry {
         return weights;
     }
 
-    public static ResourceLocation roll(RandomSource random, float[] weights, int[] indexes) {
+    public static Identifier roll(RandomSource random, float[] weights, int[] indexes) {
         float roll = random.nextFloat() * weights[weights.length - 1];
         int idx = Arrays.binarySearch(weights, roll);
         if (idx < 0) idx = -idx - 1;
@@ -187,7 +187,7 @@ public class RaidRegistry {
         return RAID_LIST.get(indexes[idx]);
     }
 
-    public static ResourceLocation getRandomRaidBoss(RandomSource random, Level level, BitSet bitSet, @Nullable String cacheKey) {
+    public static Identifier getRandomRaidBoss(RandomSource random, Level level, BitSet bitSet, @Nullable String cacheKey) {
         int size = bitSet.cardinality();
         if (size == 0) return null;
         int[] matches = new int[size];
@@ -205,11 +205,11 @@ public class RaidRegistry {
         return roll(random, cachedWeights, matches);
     }
 
-    public static ResourceLocation getRandomRaidBoss(RandomSource random, Level level, List<RaidTier> tiers, List<RaidType> types, List<String> features) {
+    public static Identifier getRandomRaidBoss(RandomSource random, Level level, List<RaidTier> tiers, List<RaidType> types, List<String> features) {
         if (tiers == null || tiers.isEmpty()) return null;
 
         boolean cacheable = (tiers.size() == 1 && (types == null || types.size() <= 1) && (features == null || features.isEmpty()));
-        String key = level.dimension().location() + ":" + tiers.getFirst() + ":" + (types == null ? null : types.getFirst());
+        String key = level.dimension().identifier() + ":" + tiers.getFirst() + ":" + (types == null ? null : types.getFirst());
         if (cacheable && WEIGHTS_CACHE.containsKey(key)) return roll(random, WEIGHTS_CACHE.get(key), INDEX_CACHE.get(key));
 
         BitSet result = new BitSet();
@@ -240,15 +240,15 @@ public class RaidRegistry {
         return getRandomRaidBoss(random, level, result, cacheable ? key : null);
     }
 
-    public static ResourceLocation getRandomRaidBoss(RandomSource random, Level level, RaidTier tier, RaidType type, String feature) {
+    public static Identifier getRandomRaidBoss(RandomSource random, Level level, RaidTier tier, RaidType type, String feature) {
         return getRandomRaidBoss(random, level, List.of(tier), type == null ? null : List.of(type), feature == null ? null : List.of(feature));
     }
 
-    public static ResourceLocation getRandomRaidBoss(RandomSource random, Level level, RaidType type, String feature) {
+    public static Identifier getRandomRaidBoss(RandomSource random, Level level, RaidType type, String feature) {
         return getRandomRaidBoss(random, level, RaidTier.getWeightedRandom(random, level), type, feature);
     }
 
-    public static ResourceLocation getRandomRaidBoss(RandomSource random, Level level) {
+    public static Identifier getRandomRaidBoss(RandomSource random, Level level) {
         return getRandomRaidBoss(random, level, (RaidType) null, null);
     }
 
@@ -260,7 +260,7 @@ public class RaidRegistry {
         RAID_INDEX.clear();
 
         LOADING.clear();
-        RegistryCache<ResourceLocation, RaidBoss> current = CACHE;
+        RegistryCache<Identifier, RaidBoss> current = CACHE;
         if (current != null) current.invalidateAll();
 
         WEIGHTS_BY_INDEX = new double[0];
@@ -276,7 +276,7 @@ public class RaidRegistry {
 
     public static void init(MinecraftServer server) {
         close();
-        BinaryRecordStore<ResourceLocation, RaidBoss> newStore = new BinaryRecordStore<>(
+        BinaryRecordStore<Identifier, RaidBoss> newStore = new BinaryRecordStore<>(
             server.getWorldPath(LevelResource.ROOT).resolve("cobblemonraiddens").resolve("bosses.bin"),
             RaidBoss::encode,
             RaidBoss::decode
@@ -294,19 +294,19 @@ public class RaidRegistry {
             }
         );
 
-        Map<ResourceLocation, RaidBoss> unsaved = PENDING.get();
+        Map<Identifier, RaidBoss> unsaved = PENDING.get();
         if (!unsaved.isEmpty()) persist(newStore, unsaved);
     }
 
-    private static CompletableFuture<Optional<RaidBoss>> loadRaidBoss(BinaryRecordStore<ResourceLocation, RaidBoss> source, ResourceLocation id, MinecraftServer server) {
+    private static CompletableFuture<Optional<RaidBoss>> loadRaidBoss(BinaryRecordStore<Identifier, RaidBoss> source, Identifier id, MinecraftServer server) {
         RaidBoss pending = PENDING.get().get(id);
         if (pending != null) return CompletableFuture.completedFuture(Optional.of(pending));
         return source.readAsync(id, server);
     }
 
     public static void close() {
-        RegistryCache<ResourceLocation, RaidBoss> currentCache = CACHE;
-        BinaryRecordStore<ResourceLocation, RaidBoss> currentStore = STORE;
+        RegistryCache<Identifier, RaidBoss> currentCache = CACHE;
+        BinaryRecordStore<Identifier, RaidBoss> currentStore = STORE;
         CACHE = null;
         STORE = null;
         if (currentCache != null) currentCache.close();
@@ -314,12 +314,12 @@ public class RaidRegistry {
     }
 
     public static boolean isClosed() {
-        BinaryRecordStore<ResourceLocation, RaidBoss> currentStore = STORE;
+        BinaryRecordStore<Identifier, RaidBoss> currentStore = STORE;
         return currentStore == null || currentStore.isClosed();
     }
 
     public static void tick() {
-        RegistryCache<ResourceLocation, RaidBoss> current = CACHE;
+        RegistryCache<Identifier, RaidBoss> current = CACHE;
         if (current != null) current.tick();
     }
 }

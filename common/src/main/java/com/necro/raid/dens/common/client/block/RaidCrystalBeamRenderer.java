@@ -1,123 +1,56 @@
 package com.necro.raid.dens.common.client.block;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.necro.raid.dens.common.CobblemonRaidDens;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.math.Axis;
-import com.necro.raid.dens.common.CobblemonRaidDens;
-import com.necro.raid.dens.common.compat.ModCompat;
-import com.necro.raid.dens.common.compat.iris.RaidDensIrisCompat;
-import net.minecraft.client.Camera;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderStateShard;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.resources.Identifier;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.function.BiConsumer;
+/** Uses Minecraft's buffered beacon-beam submission path for raid-den beams. */
+public final class RaidCrystalBeamRenderer {
+    public static final Identifier BEAM_LOCATION = Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/entity/raid_den_beam.png");
+    public static final Identifier GLOW_LOCATION = Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/entity/raid_den_glow.png");
 
-public class RaidCrystalBeamRenderer {
-    private static final List<Instance> RENDER_QUEUE = new ArrayList<>();
+    private RaidCrystalBeamRenderer() {}
 
-    public static final ResourceLocation BEAM_LOCATION = ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/entity/raid_den_beam.png");
-    public static final ResourceLocation GLOW_LOCATION = ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/entity/raid_den_glow.png");
-
-    private static final RenderType RAID_DEN_BEAM;
-    private static final RenderType RAID_DEN_GLOW;
-
-    public static void tick(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource) {
-        RENDER_QUEUE.sort(Comparator.comparingDouble(Instance::distanceSqr));
-        RENDER_QUEUE.forEach(inst -> inst.consumer().accept(poseStack, bufferSource));
-        bufferSource.endBatch();
-        RENDER_QUEUE.clear();
-    }
-
-    public static void render(Vec3 pos, double distanceSqr, int height, int color, int alpha) {
-        RENDER_QUEUE.add(new Instance(-distanceSqr, (poseStack, multiBufferSource) -> renderBeam(poseStack, multiBufferSource, pos, height, color, alpha)));
-    }
-
-    public static void renderBeam(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, Vec3 pos, int height, int color, int alpha) {
+    public static void submit(PoseStack poseStack, SubmitNodeCollector collector, Identifier texture,
+                              int height, int color, int alpha, float radius) {
         poseStack.pushPose();
-
-        Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
-        Vec3 cameraPos = camera.getPosition();
-        poseStack.translate(pos.x - cameraPos.x, pos.y - cameraPos.y + 0.15, pos.z - cameraPos.z);
-        poseStack.mulPose(Axis.YP.rotationDegrees(180F - camera.getYRot()));
-
-        RenderType renderType;
-        if (ModCompat.IRIS.isLoaded() && RaidDensIrisCompat.isEnabled()) {
-            // Black does not render as light beams using shaders. Change to a gray.
-            if (color == 657930) color = 6250335;
-            renderType = RenderType.entityTranslucentEmissive(BEAM_LOCATION, false);
-        }
-        else renderType = RAID_DEN_BEAM;
-
-        VertexConsumer vertexConsumer = bufferSource.getBuffer(renderType);
-        PoseStack.Pose pose = poseStack.last();
-        addVertices(vertexConsumer, pose, 0.5F, height, color, alpha);
-
-        if (ModCompat.IRIS.isLoaded() && RaidDensIrisCompat.isEnabled()) renderType = RenderType.entityTranslucentEmissive(GLOW_LOCATION, false);
-        else renderType = RAID_DEN_GLOW;
-        vertexConsumer = bufferSource.getBuffer(renderType);
-        addVertices(vertexConsumer, pose, 1.0F, 5.0F, color, alpha);
-
+        poseStack.translate(0.5, 0, 0.5);
+        RenderType renderType = RenderTypes.entityTranslucentEmissive(texture);
+        collector.submitCustomGeometry(poseStack, renderType,
+            (pose, consumer) -> addVertices(consumer, pose, radius, height, color, alpha));
         poseStack.popPose();
     }
 
-    private static void addVertices(VertexConsumer vertexConsumer, PoseStack.Pose pose, float radius, float height, int color, int alpha) {
-        int r = (color >> 16) & 0xFF;
-        int g = (color >> 8) & 0xFF;
-        int b = color & 0xFF;
-
-        vertexConsumer.addVertex(pose.pose(), -radius, 0, 0.0F).setUv(0, 1).setColor(r, g, b, alpha).setLight(15728880).setOverlay(OverlayTexture.NO_OVERLAY).setNormal(pose, 0, 1, 0);
-        vertexConsumer.addVertex(pose.pose(), radius, 0, 0.0F).setUv(1, 1).setColor(r, g, b, alpha).setLight(15728880).setOverlay(OverlayTexture.NO_OVERLAY).setNormal(pose, 0, 1, 0);
-        vertexConsumer.addVertex(pose.pose(), radius, height, 0.0F).setUv(1, 0).setColor(r, g, b, alpha).setLight(15728880).setOverlay(OverlayTexture.NO_OVERLAY).setNormal(pose, 0, 1, 0);
-        vertexConsumer.addVertex(pose.pose(), -radius, height, 0.0F).setUv(0, 0).setColor(r, g, b, alpha).setLight(15728880).setOverlay(OverlayTexture.NO_OVERLAY).setNormal(pose, 0, 1, 0);
+    private static void addVertices(VertexConsumer consumer, PoseStack.Pose pose, float radius, float height, int color, int alpha) {
+        int red = (color >> 16) & 0xFF;
+        int green = (color >> 8) & 0xFF;
+        int blue = color & 0xFF;
+        addQuad(consumer, pose, -radius, radius, 0.0f, 0.0f, height, red, green, blue, alpha);
+        addQuad(consumer, pose, 0.0f, 0.0f, -radius, radius, height, red, green, blue, alpha);
     }
 
-    private record Instance(double distanceSqr, BiConsumer<PoseStack, MultiBufferSource.BufferSource> consumer) {}
+    private static void addQuad(VertexConsumer consumer, PoseStack.Pose pose, float x1, float x2, float z1, float z2,
+                                float height, int red, int green, int blue, int alpha) {
+        float normalX = x1 == x2 ? 1 : 0;
+        float normalZ = z1 == z2 ? 1 : 0;
+        vertex(consumer, pose, x1, 0, z1, 0, 1, red, green, blue, alpha, normalX, normalZ);
+        vertex(consumer, pose, x2, 0, z2, 1, 1, red, green, blue, alpha, normalX, normalZ);
+        vertex(consumer, pose, x2, height, z2, 1, 0, red, green, blue, alpha, normalX, normalZ);
+        vertex(consumer, pose, x1, height, z1, 0, 0, red, green, blue, alpha, normalX, normalZ);
+    }
 
-    static {
-        RenderType.CompositeState beamState = RenderType.CompositeState.builder()
-            .setShaderState(RenderStateShard.RENDERTYPE_BEACON_BEAM_SHADER)
-            .setTextureState(new RenderStateShard.TextureStateShard(BEAM_LOCATION, false, false))
-            .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
-            .setWriteMaskState(RenderStateShard.COLOR_WRITE)
-            .setCullState(RenderStateShard.NO_CULL)
-            .createCompositeState(false);
-
-        RAID_DEN_BEAM = RenderType.create(
-            "raid_den_beam",
-            DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP,
-            VertexFormat.Mode.QUADS,
-            256,
-            false,
-            true,
-            beamState
-        );
-
-        RenderType.CompositeState glowState = RenderType.CompositeState.builder()
-            .setShaderState(RenderStateShard.RENDERTYPE_BEACON_BEAM_SHADER)
-            .setTextureState(new RenderStateShard.TextureStateShard(GLOW_LOCATION, false, false))
-            .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
-            .setWriteMaskState(RenderStateShard.COLOR_WRITE)
-            .setCullState(RenderStateShard.NO_CULL)
-            .createCompositeState(false);
-
-        RAID_DEN_GLOW = RenderType.create(
-            "raid_den_glow",
-            DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP,
-            VertexFormat.Mode.QUADS,
-            256,
-            false,
-            true,
-            glowState
-        );
+    private static void vertex(VertexConsumer consumer, PoseStack.Pose pose, float x, float y, float z, float u, float v,
+                               int red, int green, int blue, int alpha, float normalX, float normalZ) {
+        consumer.addVertex(pose, x, y, z)
+            .setUv(u, v)
+            .setColor(red, green, blue, alpha)
+            .setOverlay(OverlayTexture.NO_OVERLAY)
+            .setLight(15728880)
+            .setNormal(pose, normalX, 0, normalZ);
     }
 }

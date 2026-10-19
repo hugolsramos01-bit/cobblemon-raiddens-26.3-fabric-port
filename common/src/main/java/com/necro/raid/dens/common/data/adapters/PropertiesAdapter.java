@@ -19,7 +19,7 @@ import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.necro.raid.dens.common.util.IEVExtension;
 import com.necro.raid.dens.common.util.IProperties;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.lang.reflect.Type;
 import java.util.*;
@@ -53,7 +53,7 @@ public class PropertiesAdapter implements JsonSerializer<PokemonProperties>, Jso
             case "spa" -> Stats.SPECIAL_ATTACK;
             case "spd" -> Stats.SPECIAL_DEFENCE;
             case "spe" -> Stats.SPEED;
-            default -> Cobblemon.INSTANCE.getStatProvider().fromIdentifier(id.contains(":") ? ResourceLocation.parse(id) : cobblemonResource(id));
+            default -> Cobblemon.INSTANCE.getStatProvider().fromIdentifier(id.contains(":") ? Identifier.parse(id) : cobblemonResource(id));
         };
     }
 

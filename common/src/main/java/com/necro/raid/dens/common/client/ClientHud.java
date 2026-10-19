@@ -13,15 +13,15 @@ import com.necro.raid.dens.common.util.ComponentUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 public class ClientHud {
     public static void init() {
         RaidScreenComponents.LEAVE_RAID_BUTTON = new RaidButton(
             32, 12,
-            ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/gui/raid/leave_button.png"),
-            ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/gui/raid/leave_button_hover.png"),
+            Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/gui/raid/leave_button.png"),
+            Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/gui/raid/leave_button_hover.png"),
             Component.translatable("screen.cobblemonraiddens.raid.button"),
             button -> {
                 RaidDenNetworkMessages.LEAVE_RAID.run();
@@ -34,8 +34,8 @@ public class ClientHud {
 
         RaidScreenComponents.ACCEPT_REQUEST_BUTTON = new PopupButton(
             45, 16, 0,
-            ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/gui/popup/accept_button.png"),
-            ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/gui/popup/accept_button_hover.png"),
+            Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/gui/popup/accept_button.png"),
+            Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/gui/popup/accept_button_hover.png"),
             Component.translatable("screen.cobblemonraiddens.request.accept"),
             button -> {
                 if (RaidDenGuiManager.OVERLAY_QUEUE.isEmpty() || !(RaidDenGuiManager.OVERLAY_QUEUE.getFirst() instanceof RaidRequestOverlay overlay)) return;
@@ -50,8 +50,8 @@ public class ClientHud {
 
         RaidScreenComponents.DENY_REQUEST_BUTTON = new PopupButton(
             45, 16, 1,
-            ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/gui/popup/deny_button.png"),
-            ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/gui/popup/deny_button_hover.png"),
+            Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/gui/popup/deny_button.png"),
+            Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/gui/popup/deny_button_hover.png"),
             Component.translatable("screen.cobblemonraiddens.request.deny"),
             button -> {
                 if (RaidDenGuiManager.OVERLAY_QUEUE.isEmpty() || !(RaidDenGuiManager.OVERLAY_QUEUE.getFirst() instanceof RaidRequestOverlay overlay)) return;
@@ -66,8 +66,8 @@ public class ClientHud {
 
         RaidScreenComponents.ACCEPT_REWARD_BUTTON = new PopupButton(
             45, 16, 0,
-            ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/gui/popup/accept_button.png"),
-            ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/gui/popup/accept_button_hover.png"),
+            Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/gui/popup/accept_button.png"),
+            Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/gui/popup/accept_button_hover.png"),
             Component.translatable("screen.cobblemonraiddens.reward.pokemon"),
             button -> {
                 if (RaidDenGuiManager.OVERLAY_QUEUE.isEmpty() || !(RaidDenGuiManager.OVERLAY_QUEUE.getFirst() instanceof RaidRewardOverlay)) return;
@@ -89,8 +89,8 @@ public class ClientHud {
 
         RaidScreenComponents.DENY_REWARD_BUTTON = new PopupButton(
             45, 16, 1,
-            ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/gui/popup/deny_button.png"),
-            ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/gui/popup/deny_button_hover.png"),
+            Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/gui/popup/deny_button.png"),
+            Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/gui/popup/deny_button_hover.png"),
             Component.translatable("screen.cobblemonraiddens.reward.item"),
             button -> {
                 if (RaidDenGuiManager.OVERLAY_QUEUE.isEmpty() || !(RaidDenGuiManager.OVERLAY_QUEUE.getFirst() instanceof RaidRewardOverlay)) return;
@@ -104,8 +104,8 @@ public class ClientHud {
 
         RaidScreenComponents.DENY_WIDE_REWARD_BUTTON = new PopupButton(
             92, 16, 1,
-            ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/gui/popup/wide_button.png"),
-            ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/gui/popup/wide_button_hover.png"),
+            Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/gui/popup/wide_button.png"),
+            Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/gui/popup/wide_button_hover.png"),
             Component.translatable("screen.cobblemonraiddens.reward.force_item"),
             button -> {
                 if (RaidDenGuiManager.OVERLAY_QUEUE.isEmpty() || !(RaidDenGuiManager.OVERLAY_QUEUE.getFirst() instanceof RaidRewardOverlay)) return;

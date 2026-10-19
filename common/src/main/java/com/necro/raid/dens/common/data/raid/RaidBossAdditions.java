@@ -8,14 +8,14 @@ import com.necro.raid.dens.common.CobblemonRaidDens;
 import com.necro.raid.dens.common.data.adapters.PropertiesAdapter;
 import com.necro.raid.dens.common.data.adapters.RaidBossAdapter;
 import com.necro.raid.dens.common.registry.RaidRegistry;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.*;
 import java.util.function.Supplier;
 
 public class RaidBossAdditions {
     public static final Gson GSON;
-    private static final ResourceLocation BLACKLIST = ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "additions_blacklist");
+    private static final Identifier BLACKLIST = Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "additions_blacklist");
 
     private Integer priority;
     private List<String> include;
@@ -42,32 +42,32 @@ public class RaidBossAdditions {
         if (this.extendTags == null) this.extendTags = !this.replace;
     }
 
-    public void apply(List<ResourceLocation> registry) {
+    public void apply(List<Identifier> registry) {
         if (!this.replace() && this.suffix().equals("_")) return;
-        List<ResourceLocation> targets = new ArrayList<>();
+        List<Identifier> targets = new ArrayList<>();
         if (this.include().isEmpty()) {
             targets = registry;
         }
         else {
             for (String target : this.include()) {
-                ResourceLocation id = ResourceLocation.parse(target.startsWith("#") ? target.substring(1) : target);
+                Identifier id = Identifier.parse(target.startsWith("#") ? target.substring(1) : target);
                 if (target.startsWith("#")) targets.addAll(RaidRegistry.getTagEntries(id));
                 else if (RaidRegistry.exists(id)) targets.add(id);
             }
         }
 
-        Set<ResourceLocation> excluded = new HashSet<>();
+        Set<Identifier> excluded = new HashSet<>();
         for (String exclude : this.exclude()) {
-            ResourceLocation id = ResourceLocation.parse(exclude.startsWith("#") ? exclude.substring(1) : exclude);
+            Identifier id = Identifier.parse(exclude.startsWith("#") ? exclude.substring(1) : exclude);
             if (exclude.startsWith("#")) excluded.addAll(RaidRegistry.getTagEntries(id));
             else if (RaidRegistry.exists(id)) excluded.add(id);
         }
 
-        for (ResourceLocation loc : targets) {
+        for (Identifier loc : targets) {
             if (excluded.contains(loc)) continue;
             RaidBoss temp = RaidRegistry.getLoading(loc);
             if (temp == null) continue;
-            ResourceLocation id = temp.getId();
+            Identifier id = temp.getId();
             if (!this.replace() && !this.forceApply() && RaidRegistry.isTag(BLACKLIST, id)) continue;
             final RaidBoss boss = this.replace() ? temp : temp.copy();
 
@@ -109,7 +109,7 @@ public class RaidBossAdditions {
             boss.applyAspects();
 
             if (!this.replace()) {
-                boss.setId(ResourceLocation.fromNamespaceAndPath(id.getNamespace(), id.getPath() + this.suffix()));
+                boss.setId(Identifier.fromNamespaceAndPath(id.getNamespace(), id.getPath() + this.suffix()));
                 RaidRegistry.register(boss);
                 if (this.extendTags()) RaidRegistry.addTags(boss.getId(), RaidRegistry.getTagsOfBoss(id));
             }

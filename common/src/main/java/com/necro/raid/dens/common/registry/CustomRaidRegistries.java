@@ -19,7 +19,7 @@ import com.necro.raid.dens.common.showdown.events.RaidEvents;
 import com.necro.raid.dens.common.showdown.events.ShowdownEvents;
 import com.necro.raid.dens.common.showdown.events.WithChanceEvent;
 import kotlin.Pair;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.*;
@@ -185,8 +185,8 @@ public class CustomRaidRegistries {
         });
         SCRIPT_REGISTRY.register("play_sound", script -> {
             String soundId = SCRIPT_REGISTRY.parse(script, "sound", String.class);
-            ResourceLocation sound;
-            try { sound = ResourceLocation.parse(soundId); }
+            Identifier sound;
+            try { sound = Identifier.parse(soundId); }
             catch (Exception e) { throw new JsonSyntaxException("Failed to parse field \"sound\""); }
             boolean isMusic = SCRIPT_REGISTRY.parse(script, "is_music", Boolean.class, true);
             return new RaidEvents.PlaySoundRaidEvent(sound, isMusic);

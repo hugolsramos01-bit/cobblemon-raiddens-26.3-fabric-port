@@ -99,10 +99,12 @@ public class RaidInstance {
         if (raidBoss == null) raidBoss = RaidRegistry.requestRaidBoss(((IRaidAccessor) entity).crd_getRaidBossId()).join().orElseThrow();
         this.raidBoss = raidBoss;
         this.bossEvent = new ServerBossEvent(
+            UUID.randomUUID(),
             this.bossBarText(entity, this.raidBoss),
             BossEvent.BossBarColor.WHITE, BossEvent.BossBarOverlay.NOTCHED_10
         );
         this.timerEvent = new ServerBossEvent(
+            UUID.randomUUID(),
             Component.empty(),
             BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS
         );
@@ -160,7 +162,7 @@ public class RaidInstance {
             }
         });
         if (this.failedToStart) {
-            this.closeRaid(this.bossEntity.getServer(), true);
+            this.closeRaid(this.bossEntity.level().getServer(), true);
             return;
         }
 
@@ -391,7 +393,7 @@ public class RaidInstance {
         if (raidSuccess) this.handleSuccess();
         else this.handleFailed();
 
-        this.closeRaid(this.bossEntity.getServer());
+        this.closeRaid(this.bossEntity.level().getServer());
     }
 
     private void handleSuccess() {
@@ -462,7 +464,7 @@ public class RaidInstance {
         failed.forEach(player ->
             RaidEvents.RAID_END.emit(new RaidEndEvent(player, this.raidBoss, null, 0F, true))
         );
-        noItems.forEach(player -> player.displayClientMessage(Component.translatable("message.cobblemonraiddens.raid.not_enough_damage"), true));
+        noItems.forEach(player -> player.sendOverlayMessage(Component.translatable("message.cobblemonraiddens.raid.not_enough_damage")));
     }
 
     private void handleFailed() {
@@ -471,7 +473,7 @@ public class RaidInstance {
 
         Component component = ComponentUtils.getSystemMessage("message.cobblemonraiddens.raid.raid_fail");
         this.activePlayers.forEach(player -> {
-            player.displayClientMessage(component, true);
+            player.sendOverlayMessage(component);
             RaidEvents.RAID_END.emit(new RaidEndEvent(player, this.raidBoss, this.bossEntity.getPokemon(), 0F, false));
         });
     }

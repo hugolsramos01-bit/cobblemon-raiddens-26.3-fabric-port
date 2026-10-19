@@ -3,10 +3,9 @@ package com.necro.raid.dens.common.loot.predicate;
 import com.mojang.serialization.Codec;
 import com.necro.raid.dens.common.components.ModComponents;
 import com.necro.raid.dens.common.data.raid.RaidTier;
-import net.minecraft.advancements.critereon.ItemSubPredicate;
 import net.minecraft.world.item.ItemStack;
 
-public record RaidTierPredicate(RaidTier tier) implements ItemSubPredicate {
+public record RaidTierPredicate(RaidTier tier) {
     public static final Codec<RaidTierPredicate> CODEC;
 
     public boolean matches(ItemStack itemStack) {

@@ -11,12 +11,14 @@ import com.necro.raid.dens.common.util.IShinyRate;
 import com.necro.raid.dens.common.registry.RaidRegistry;
 import com.necro.raid.dens.common.util.ITransformer;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -38,7 +40,7 @@ public abstract class PokemonEntityMixin extends TamableAnimal implements IRaidA
     private UUID crd_raidId;
 
     @Unique
-    private ResourceLocation crd_raidBoss;
+    private Identifier crd_raidBoss;
 
     @Unique
     private boolean crd_flagRemove = false;
@@ -79,12 +81,12 @@ public abstract class PokemonEntityMixin extends TamableAnimal implements IRaidA
     }
 
     @Override
-    public ResourceLocation crd_getRaidBossId() {
+    public Identifier crd_getRaidBossId() {
         return this.crd_raidBoss;
     }
 
     @Override
-    public void crd_setRaidBoss(ResourceLocation raidBoss) {
+    public void crd_setRaidBoss(Identifier raidBoss) {
         this.crd_raidBoss = raidBoss;
         RaidRegistry.requestRaidBoss(this.crd_raidBoss);
     }
@@ -155,24 +157,26 @@ public abstract class PokemonEntityMixin extends TamableAnimal implements IRaidA
         if (this.crd_getRaidId() != null) cir.setReturnValue(true);
     }
 
-    @Inject(method = "saveWithoutId", at = @At("RETURN"))
-    private void saveWithoutIdInject(CompoundTag nbt, CallbackInfoReturnable<CompoundTag> cir) {
-        if (this.crd_raidId != null) nbt.putString("raid_id", this.crd_raidId.toString());
-        if (this.crd_raidBoss != null) nbt.putString("raid_boss", this.crd_raidBoss.toString());
-        if (this.crd_flagRemove) nbt.putBoolean("raid_flag_remove", true);
-        if (this.crd_raidState == RaidState.SUCCESS) nbt.putInt("raid_state", 1);
-        else if (this.crd_raidState == RaidState.FAILED) nbt.putInt("raid_state", -1);
+    @Inject(method = "addAdditionalSaveData", at = @At("RETURN"))
+    private void addRaidDataToSave(ValueOutput output, CallbackInfo ci) {
+        if (this.crd_raidId != null) output.putString("raid_id", this.crd_raidId.toString());
+        if (this.crd_raidBoss != null) output.putString("raid_boss", this.crd_raidBoss.toString());
+        if (this.crd_flagRemove) output.putBoolean("raid_flag_remove", true);
+        if (this.crd_raidState == RaidState.SUCCESS) output.putInt("raid_state", 1);
+        else if (this.crd_raidState == RaidState.FAILED) output.putInt("raid_state", -1);
     }
 
-    @Inject(method = "load", at = @At("RETURN"))
-    private void loadInject(CompoundTag nbt, CallbackInfo ci) {
-        if (nbt.contains("raid_id")) this.crd_raidId = UUID.fromString(nbt.getString("raid_id"));
-        if (nbt.contains("raid_boss")) this.crd_setRaidBoss(ResourceLocation.parse(nbt.getString("raid_boss")));
-        this.crd_flagRemove = nbt.contains("raid_flag_remove");
-        if (nbt.contains("raid_state")) this.crd_raidState = nbt.getInt("raid_state") == 1 ? RaidState.SUCCESS : RaidState.FAILED;
+    @Inject(method = "readAdditionalSaveData", at = @At("RETURN"))
+    private void loadRaidData(ValueInput input, CallbackInfo ci) {
+        input.getString("raid_id").ifPresent(value -> this.crd_raidId = UUID.fromString(value));
+        input.getString("raid_boss").ifPresent(value -> this.crd_setRaidBoss(Identifier.parse(value)));
+        this.crd_flagRemove = input.getBooleanOr("raid_flag_remove", false);
+        int raidState = input.getIntOr("raid_state", 0);
+        if (raidState == 1) this.crd_raidState = RaidState.SUCCESS;
+        else if (raidState == -1) this.crd_raidState = RaidState.FAILED;
 
         if (this.getPokemon() == null) return;
-        CompoundTag tag = nbt.getCompound(DataKeys.POKEMON);
-        if (tag.contains("raid_shiny_rate")) ((IShinyRate) this.getPokemon()).crd_setRaidShinyRate(tag.getFloat("raid_shiny_rate"));
+        CompoundTag tag = input.read(DataKeys.POKEMON, CompoundTag.CODEC).orElseGet(CompoundTag::new);
+        if (tag.contains("raid_shiny_rate")) ((IShinyRate) this.getPokemon()).crd_setRaidShinyRate(tag.getFloatOr("raid_shiny_rate", 0.0F));
     }
 }

@@ -15,23 +15,23 @@ import net.minecraft.server.level.ServerPlayer;
 
 public class NetworkMessages {
     public static void registerPayload() {
-        PayloadTypeRegistry.playS2C().register(RaidBossSyncSinglePacket.PACKET_TYPE, RaidBossSyncSinglePacket.CODEC);
-        PayloadTypeRegistry.playS2C().register(RaidBossSyncRemovePacket.PACKET_TYPE, RaidBossSyncRemovePacket.CODEC);
-        PayloadTypeRegistry.playS2C().register(RaidBossSyncPacket.PACKET_TYPE, RaidBossSyncPacket.CODEC);
-        PayloadTypeRegistry.playS2C().register(ConfigSyncPacket.PACKET_TYPE, ConfigSyncPacket.CODEC);
-        PayloadTypeRegistry.playS2C().register(JoinRaidPacket.PACKET_TYPE, JoinRaidPacket.CODEC);
-        PayloadTypeRegistry.playS2C().register(RequestPacket.PACKET_TYPE, RequestPacket.CODEC);
-        PayloadTypeRegistry.playS2C().register(RewardPacket.PACKET_TYPE, RewardPacket.CODEC);
-        PayloadTypeRegistry.playS2C().register(RaidAspectPacket.PACKET_TYPE, RaidAspectPacket.CODEC);
-        PayloadTypeRegistry.playS2C().register(RaidLogPacket.PACKET_TYPE, RaidLogPacket.CODEC);
-        PayloadTypeRegistry.playS2C().register(RaidHealthBarPacket.PACKET_TYPE, RaidHealthBarPacket.CODEC);
-        PayloadTypeRegistry.playS2C().register(RaidHealthUpdatePacket.PACKET_TYPE, RaidHealthUpdatePacket.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(RaidBossSyncSinglePacket.PACKET_TYPE, RaidBossSyncSinglePacket.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(RaidBossSyncRemovePacket.PACKET_TYPE, RaidBossSyncRemovePacket.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(RaidBossSyncPacket.PACKET_TYPE, RaidBossSyncPacket.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(ConfigSyncPacket.PACKET_TYPE, ConfigSyncPacket.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(JoinRaidPacket.PACKET_TYPE, JoinRaidPacket.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(RequestPacket.PACKET_TYPE, RequestPacket.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(RewardPacket.PACKET_TYPE, RewardPacket.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(RaidAspectPacket.PACKET_TYPE, RaidAspectPacket.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(RaidLogPacket.PACKET_TYPE, RaidLogPacket.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(RaidHealthBarPacket.PACKET_TYPE, RaidHealthBarPacket.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(RaidHealthUpdatePacket.PACKET_TYPE, RaidHealthUpdatePacket.CODEC);
 
-        PayloadTypeRegistry.playC2S().register(RaidChallengePacket.PACKET_TYPE, RaidChallengePacket.CODEC);
-        PayloadTypeRegistry.playC2S().register(LeaveRaidPacket.PACKET_TYPE, LeaveRaidPacket.CODEC);
-        PayloadTypeRegistry.playC2S().register(RequestResponsePacket.PACKET_TYPE, RequestResponsePacket.CODEC);
-        PayloadTypeRegistry.playC2S().register(RewardResponsePacket.PACKET_TYPE, RewardResponsePacket.CODEC);
-        PayloadTypeRegistry.playC2S().register(UseCheerPacket.PACKET_TYPE, UseCheerPacket.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(RaidChallengePacket.PACKET_TYPE, RaidChallengePacket.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(LeaveRaidPacket.PACKET_TYPE, LeaveRaidPacket.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(RequestResponsePacket.PACKET_TYPE, RequestResponsePacket.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(RewardResponsePacket.PACKET_TYPE, RewardResponsePacket.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(UseCheerPacket.PACKET_TYPE, UseCheerPacket.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(RaidChallengePacket.PACKET_TYPE, NetworkMessages::handle);
         ServerPlayNetworking.registerGlobalReceiver(LeaveRaidPacket.PACKET_TYPE, NetworkMessages::handle);

@@ -5,7 +5,7 @@ import com.mojang.serialization.JsonOps;
 import com.necro.raid.dens.common.CobblemonRaidDens;
 import com.necro.raid.dens.common.structure.RaidDenPool;
 import com.necro.raid.dens.common.registry.RaidDenRegistry;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class RaidDenPoolReloadImpl extends AbstractReloadImpl {
     public RaidDenPoolReloadImpl() {
@@ -18,14 +18,14 @@ public class RaidDenPoolReloadImpl extends AbstractReloadImpl {
     }
 
     @Override
-    protected void onLoad(ResourceLocation key, JsonObject object) {
+    protected void onLoad(Identifier key, JsonObject object) {
         RaidDenPool denPool = RaidDenPool.codec().decode(JsonOps.INSTANCE, object).getOrThrow().getFirst();
         denPool.setId(key);
         RaidDenRegistry.register(denPool);
     }
 
     @Override
-    protected void onError(ResourceLocation id, Exception e) {
+    protected void onError(Identifier id, Exception e) {
         CobblemonRaidDens.LOGGER.error("Failed to load raid den pool {}", id, e);
     }
 

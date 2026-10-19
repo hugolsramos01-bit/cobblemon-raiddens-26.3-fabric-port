@@ -60,7 +60,7 @@ public class RaidAdminCommands {
             .then(Commands.literal("refresh")
                 .then(PermissionUtilsKt.permission(
                     Commands.argument("player", EntityArgument.player())
-                        .requires(source -> source.hasPermission(2))
+                        .requires(source -> source.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))
                         .executes(context -> refreshPlayer(context, EntityArgument.getPlayer(context, "player"))),
                     REFRESH, true
                 ))
@@ -90,7 +90,7 @@ public class RaidAdminCommands {
     }
 
     private static int refreshPlayer(CommandContext<CommandSourceStack> context, ServerPlayer player) {
-        if (RaidUtils.isRaidDimension(player.serverLevel())) {
+        if (RaidUtils.isRaidDimension((net.minecraft.server.level.ServerLevel) player.level())) {
             context.getSource().sendFailure(Component.translatable("error.cobblemonraiddens.player_in_raid"));
             return 0;
         }

@@ -1,21 +1,20 @@
 package com.necro.raid.dens.common.client.gui.components;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.necro.raid.dens.common.CobblemonRaidDens;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 
 import java.util.List;
 
 public class LogComponent {
-    private static final ResourceLocation LOG = ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/gui/raid/log.png");
+    private static final Identifier LOG = Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/gui/raid/log.png");
     private static final int LOG_WIDTH = 90;
     private static final int LOG_HEIGHT = 16;
 
@@ -26,29 +25,24 @@ public class LogComponent {
         this.log = ((MutableComponent) log).withStyle(ChatFormatting.ITALIC);
     }
 
-    public void render(GuiGraphics guiGraphics, int x, int y, float partialTick) {
+    public void render(GuiGraphicsExtractor guiGraphics, int x, int y, float partialTick) {
         Font font = Minecraft.getInstance().font;
         float rate = Math.min((this.tick + partialTick) / 6f, 1.0f);
 
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.setShaderColor(1f, 1f, 1f, (float) this.getOpacity(0.5, partialTick));
-        guiGraphics.blit(LOG, (int) (-LOG_WIDTH + rate * (x + LOG_WIDTH)), y, 0, 0, LOG_WIDTH, LOG_HEIGHT, LOG_WIDTH, LOG_HEIGHT);
-        RenderSystem.disableBlend();
-        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+        guiGraphics.blit(LOG, (int) (-LOG_WIDTH + rate * (x + LOG_WIDTH)), y, LOG_WIDTH, LOG_HEIGHT, 0, 0, 1, 1);
 
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(x - ((1 - rate) * LOG_WIDTH), y, 0);
-        guiGraphics.pose().scale(0.5f, 0.5f, 1.0f);
+        guiGraphics.pose().pushMatrix();
+        guiGraphics.pose().translate(x - ((1 - rate) * LOG_WIDTH), y);
+        guiGraphics.pose().scale(0.5f, 0.5f);
 
         List<FormattedCharSequence> wrapped = font.split(this.log, LOG_WIDTH * 2 - 30);
         int textY = wrapped.size() > 1 ? 7 : 12;
         for (FormattedCharSequence text : wrapped) {
-            guiGraphics.drawString(font, text, 6, textY, this.getTextColor(partialTick));
+            guiGraphics.text(font, text, 6, textY, this.getTextColor(partialTick));
             textY += font.lineHeight + 1;
         }
 
-        guiGraphics.pose().popPose();
+        guiGraphics.pose().popMatrix();
     }
 
     private int getTextColor(float partialTick) {

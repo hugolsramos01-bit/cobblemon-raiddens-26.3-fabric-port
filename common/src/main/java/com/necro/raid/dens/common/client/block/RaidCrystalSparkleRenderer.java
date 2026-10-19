@@ -13,7 +13,7 @@ import com.necro.raid.dens.common.data.raid.RaidBoss;
 import com.necro.raid.dens.common.data.raid.RaidType;
 import kotlin.Unit;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector4f;
 
@@ -21,12 +21,12 @@ import java.util.Locale;
 
 public class RaidCrystalSparkleRenderer {
     public static void sparkle(RaidCrystalBlockEntity blockEntity) {
-        BedrockParticleOptions effect = BedrockParticleOptionsRepository.INSTANCE.getEffect(ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raid_den_sparkle"));
+        BedrockParticleOptions effect = BedrockParticleOptionsRepository.INSTANCE.getEffect(Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raid_den_sparkle"));
         if (effect == null) return;
         MatrixWrapper wrapper = new MatrixWrapper();
         PoseStack matrix = new PoseStack();
         wrapper.updateMatrix(matrix.last().pose());
-        wrapper.updatePosition(blockEntity.getBlockPos().getBottomCenter());
+        wrapper.updatePosition(Vec3.atBottomCenterOf(blockEntity.getBlockPos()));
         RaidBoss boss = blockEntity.getRaidBoss();
         String feature = boss == null ? "DEFAULT" : boss.getFeature();
         RaidType type = blockEntity.getBlockState().getValue(RaidCrystalBlock.RAID_TYPE);

@@ -6,7 +6,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.necro.raid.dens.common.loot.context.RaidLootContexts;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -20,10 +20,10 @@ import java.util.List;
 public class BossLootTable {
     public static final Codec<BossLootTable> DIRECT_CODEC = RecordCodecBuilder.create(inst -> inst.group(
         Codec.BOOL.fieldOf("replace").orElse(false).forGetter(BossLootTable::replace),
-        ResourceLocation.CODEC.fieldOf("id").forGetter(BossLootTable::lootTable)
+        Identifier.CODEC.fieldOf("id").forGetter(BossLootTable::lootTable)
     ).apply(inst, BossLootTable::new));
 
-    public static final Codec<BossLootTable> CODEC = Codec.either(ResourceLocation.CODEC, DIRECT_CODEC)
+    public static final Codec<BossLootTable> CODEC = Codec.either(Identifier.CODEC, DIRECT_CODEC)
         .xmap(either ->
                 either.map(BossLootTable::new, data -> data),
             data -> {
@@ -32,16 +32,16 @@ public class BossLootTable {
             });
 
     private final boolean replace;
-    private final ResourceLocation lootTable;
+    private final Identifier lootTable;
     private LootTable cachedLootTable;
 
-    public BossLootTable(boolean replace, ResourceLocation lootTable) {
+    public BossLootTable(boolean replace, Identifier lootTable) {
         this.replace = replace;
         this.lootTable = lootTable;
         this.cachedLootTable = null;
     }
 
-    public BossLootTable(ResourceLocation lootTable) {
+    public BossLootTable(Identifier lootTable) {
         this(false, lootTable);
     }
 
@@ -49,7 +49,7 @@ public class BossLootTable {
         return this.replace;
     }
 
-    private ResourceLocation lootTable() {
+    private Identifier lootTable() {
         return this.lootTable;
     }
 

@@ -3,7 +3,7 @@ package com.necro.raid.dens.common.client.gui;
 import com.necro.raid.dens.common.client.gui.buttons.AbstractRaidButton;
 import com.necro.raid.dens.common.client.gui.screens.AbstractOverlay;
 import com.necro.raid.dens.common.client.gui.screens.RaidOverlay;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 
 import java.util.ArrayList;
@@ -13,7 +13,7 @@ public class RaidDenGuiManager {
     public static RaidOverlay RAID_OVERLAY = null;
     public static List<AbstractOverlay> OVERLAY_QUEUE = new ArrayList<>();
 
-    public static void render(GuiGraphics guiGraphics, int maxX, int maxY, float partialTick) {
+    public static void render(GuiGraphicsExtractor guiGraphics, int maxX, int maxY, float partialTick) {
         if (hasPartyOverlay()) RAID_OVERLAY.render(guiGraphics, maxX, maxY, partialTick);
         if (hasOverlayQueue()) OVERLAY_QUEUE.getFirst().render(guiGraphics, maxX, maxY, partialTick);
     }

@@ -10,7 +10,6 @@
   },
   "display": {
     "announce_to_chat": false,
-    "background": "minecraft:textures/gui/advancements/backgrounds/adventure.png",
     "description": {
       "translate": "advancement.cobblemonraiddens.raid_mega.description"
     },
@@ -18,7 +17,7 @@
     "hidden": true,
     "icon": {
       "count": 1,
-      "id": "mega_showdown:mega_stone"
+      "id": "cobblemonraiddens:raid_crystal_block"
     },
     "title": {
       "translate": "advancement.cobblemonraiddens.raid_mega.title"

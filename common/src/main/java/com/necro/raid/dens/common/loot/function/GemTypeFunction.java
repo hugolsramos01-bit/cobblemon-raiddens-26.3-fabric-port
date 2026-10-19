@@ -12,12 +12,12 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.functions.LootItemConditionalFunction;
-import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.core.Holder;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.List;
+import java.util.Optional;
 
 public class GemTypeFunction extends LootItemConditionalFunction {
     private static ItemStack[] GEMS = null;
@@ -25,35 +25,35 @@ public class GemTypeFunction extends LootItemConditionalFunction {
     public static final MapCodec<GemTypeFunction> CODEC = RecordCodecBuilder.mapCodec((instance) -> commonFields(instance)
         .apply(instance, GemTypeFunction::new));
 
-    protected GemTypeFunction(List<LootItemCondition> list) {
-        super(list);
+    protected GemTypeFunction(Optional<Holder<LootItemCondition>> condition) {
+        super(condition);
     }
 
     @Override
-    public @NotNull LootItemFunctionType<GemTypeFunction> getType() {
-        return RaidLootFunctions.GEM_TYPE_FUNCTION.value();
+    public @NotNull MapCodec<GemTypeFunction> codec() {
+        return CODEC;
     }
 
     @Override
     protected @NotNull ItemStack run(@NotNull ItemStack itemStack, LootContext lootContext) {
-        Entity entity = lootContext.getParamOrNull(LootContextParams.THIS_ENTITY);
-        if (entity == null) return itemStack;
-        if (!(entity instanceof LivingEntity livingEntity)) return itemStack;
+        Entity entity = lootContext.getOptional(LootContextParams.THIS_ENTITY);
+        if (entity == null) return ItemStack.EMPTY;
+        if (!(entity instanceof LivingEntity livingEntity)) return ItemStack.EMPTY;
         ItemStack heldItem = livingEntity.getMainHandItem();
 
         RaidTier raidTier;
         if (heldItem.has(ModComponents.TIER_COMPONENT.value())) {
             raidTier = heldItem.get(ModComponents.TIER_COMPONENT.value());
         }
-        else return itemStack;
+        else return ItemStack.EMPTY;
 
         RaidType raidType;
         if (heldItem.has(ModComponents.TYPE_COMPONENT.value())) {
             raidType = heldItem.get(ModComponents.TYPE_COMPONENT.value());
         }
-        else return itemStack;
+        else return ItemStack.EMPTY;
         assert raidTier != null && raidType != null;
-        if (raidType == RaidType.NONE) return itemStack;
+        if (raidType == RaidType.NONE) return ItemStack.EMPTY;
 
         itemStack = this.getGem(raidType, lootContext.getRandom());
         return itemStack;

@@ -14,7 +14,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -24,8 +24,8 @@ import snownee.jade.api.IBlockComponentProvider;
 import snownee.jade.api.IServerDataProvider;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
-import snownee.jade.api.ui.IElement;
-import snownee.jade.api.ui.IElementHelper;
+import snownee.jade.api.ui.Element;
+import snownee.jade.api.ui.JadeUI;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,7 +34,7 @@ public enum RaidCrystalComponents implements IBlockComponentProvider, IServerDat
     INSTANCE;
 
     @Override
-    public @Nullable IElement getIcon(BlockAccessor accessor, IPluginConfig config, IElement currentIcon) {
+    public @Nullable Element getIcon(BlockAccessor accessor, IPluginConfig config, Element currentIcon) {
         BlockEntity blockEntity = accessor.getBlockEntity();
         if (!(blockEntity instanceof RaidCrystalBlockEntity raidCrystal)) return currentIcon;
         RaidBoss raidBoss = ClientRaidRegistry.getRaidBoss(raidCrystal.getRaidBossLocation());
@@ -44,17 +44,17 @@ public enum RaidCrystalComponents implements IBlockComponentProvider, IServerDat
         else if (raidBoss.getDisplaySpecies() == null) return currentIcon;
 
         ItemStack stack = PokemonItem.from(raidBoss.getDisplaySpecies(), raidBoss.getDisplayAspects(), 1, null);
-        return IElementHelper.get().item(stack, 1.5f);
+        return JadeUI.item(stack, 1.5f);
     }
 
-    private IElement getTeraTypeIcon(RaidType type) {
+    private Element getTeraTypeIcon(RaidType type) {
         String string = String.format("mega_showdown:textures/gui/summary/tera_types/%s.png", type.getSerializedName());
-        return new TeraTypeElement(ResourceLocation.parse(string), 32, 32);
+        return new TeraTypeElement(Identifier.parse(string), 32, 32);
     }
 
-    private IElement getElementalTypeIcon(RaidType type) {
+    private Element getElementalTypeIcon(RaidType type) {
         String string = "cobblemon:textures/gui/types_small.png";
-        return new ElementalTypeElement(ResourceLocation.parse(string), 324, 18, type);
+        return new ElementalTypeElement(Identifier.parse(string), 324, 18, type);
     }
 
     @Override
@@ -76,9 +76,8 @@ public enum RaidCrystalComponents implements IBlockComponentProvider, IServerDat
         component.append(" | ").append(tier.getStars());
         tooltip.add(component, this.getUid());
 
-        IElementHelper helper = IElementHelper.get();
-        List<IElement> elements = new ArrayList<>();
-        elements.add(helper.text(Component.literal(" ")));
+        List<Element> elements = new ArrayList<>();
+        elements.add(JadeUI.text(Component.literal(" ")));
         if (type != RaidType.STELLAR){
             elements.add(this.getElementalTypeIcon(type));
             tooltip.append(0, elements);
@@ -92,16 +91,16 @@ public enum RaidCrystalComponents implements IBlockComponentProvider, IServerDat
             CompoundTag serverData = accessor.getServerData();
             MutableComponent component1 = Component.empty();
             if (serverData.contains("player_count")) {
-                component1.append(Component.translatable("jade.cobblemonraiddens.player_count", serverData.getInt("player_count")));
+                component1.append(Component.translatable("jade.cobblemonraiddens.player_count", serverData.getIntOr("player_count", 0)));
                 if (serverData.contains("next_reset")) component1.append(" | ");
             }
-            if (serverData.contains("next_reset")) component1.append(serverData.getString("next_reset"));
+            if (serverData.contains("next_reset")) component1.append(serverData.getStringOr("next_reset", ""));
             if (!component1.equals(Component.empty())) tooltip.add(component1);
         }
 
         int catches = raidBoss.getMaxCatches();
         float catchRate = raidBoss.getCatchRate();
-        if (catches == 0 || catchRate == 0F) tooltip.add(helper.text(Component.translatable("jade.cobblemonraiddens.not_catchable").withStyle(ChatFormatting.ITALIC).withStyle(ChatFormatting.GRAY)).scale(0.5f));
+        if (catches == 0 || catchRate == 0F) tooltip.add(JadeUI.text(Component.translatable("jade.cobblemonraiddens.not_catchable").withStyle(ChatFormatting.ITALIC).withStyle(ChatFormatting.GRAY)).scale(0.5f));
         else {
             MutableComponent component1 = Component.empty();
             List<Component> parts = new ArrayList<>();
@@ -110,7 +109,7 @@ public enum RaidCrystalComponents implements IBlockComponentProvider, IServerDat
             if (parts.size() == 2) parts.add(1, Component.literal(" | ").withStyle(ChatFormatting.ITALIC).withStyle(ChatFormatting.GRAY));
             if (!parts.isEmpty()) {
                 parts.forEach(component1::append);
-                tooltip.add(helper.text(component1).scale(0.5f));
+                tooltip.add(JadeUI.text(component1).scale(0.5f));
             }
         }
     }
@@ -135,7 +134,7 @@ public enum RaidCrystalComponents implements IBlockComponentProvider, IServerDat
     }
 
     @Override
-    public ResourceLocation getUid() {
-        return ResourceLocation.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raid_crystal");
+    public Identifier getUid() {
+        return Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raid_crystal");
     }
 }

@@ -11,35 +11,35 @@ import com.necro.raid.dens.common.loot.context.RaidLootContexts;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.functions.LootItemConditionalFunction;
-import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
+import net.minecraft.core.Holder;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.List;
+import java.util.Optional;
 
 public class TeraShardsFunction extends LootItemConditionalFunction {
     public static final MapCodec<TeraShardsFunction> CODEC = RecordCodecBuilder.mapCodec((instance) -> commonFields(instance)
         .apply(instance, TeraShardsFunction::new));
 
-    protected TeraShardsFunction(List<LootItemCondition> list) {
-        super(list);
+    protected TeraShardsFunction(Optional<Holder<LootItemCondition>> condition) {
+        super(condition);
     }
 
     @Override
-    public @NotNull LootItemFunctionType<TeraShardsFunction> getType() {
-        return RaidLootFunctions.TERA_SHARDS_FUNCTION.value();
+    public @NotNull MapCodec<TeraShardsFunction> codec() {
+        return CODEC;
     }
 
     @Override
     protected @NotNull ItemStack run(@NotNull ItemStack itemStack, @NotNull LootContext lootContext) {
-        if (!ModCompat.MEGA_SHOWDOWN.isLoaded()) return itemStack;
+        if (!ModCompat.MEGA_SHOWDOWN.isLoaded()) return ItemStack.EMPTY;
 
-        ItemStack raidPouch = lootContext.getParamOrNull(RaidLootContexts.RAID_POUCH);
-        if (raidPouch == null) return itemStack;
+        ItemStack raidPouch = lootContext.getOptional(RaidLootContexts.RAID_POUCH);
+        if (raidPouch == null) return ItemStack.EMPTY;
 
         RaidTier raidTier = raidPouch.get(ModComponents.TIER_COMPONENT.value());
         RaidType raidType = raidPouch.get(ModComponents.TYPE_COMPONENT.value());
-        if (raidTier == null || raidType == null || raidType == RaidType.NONE) return itemStack;
+        if (raidTier == null || raidType == null || raidType == RaidType.NONE) return ItemStack.EMPTY;
         return RaidDensMSDCompat.getTeraShard(raidType);
     }
 

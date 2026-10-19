@@ -14,55 +14,55 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.functions.LootItemConditionalFunction;
-import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.core.Holder;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.List;
+import java.util.Optional;
 
 public class TMTypeFunction extends LootItemConditionalFunction {
     public static final MapCodec<TMTypeFunction> CODEC = RecordCodecBuilder.mapCodec((instance) -> commonFields(instance)
         .apply(instance, TMTypeFunction::new));
 
-    protected TMTypeFunction(List<LootItemCondition> list) {
-        super(list);
+    protected TMTypeFunction(Optional<Holder<LootItemCondition>> condition) {
+        super(condition);
     }
 
     @Override
-    public @NotNull LootItemFunctionType<TMTypeFunction> getType() {
-        return RaidLootFunctions.TM_TYPE_FUNCTION.value();
+    public @NotNull MapCodec<TMTypeFunction> codec() {
+        return CODEC;
     }
 
     @Override
     protected @NotNull ItemStack run(@NotNull ItemStack itemStack, LootContext lootContext) {
-        Entity entity = lootContext.getParamOrNull(LootContextParams.THIS_ENTITY);
-        if (entity == null) return itemStack;
-        if (!(entity instanceof LivingEntity livingEntity)) return itemStack;
+        Entity entity = lootContext.getOptional(LootContextParams.THIS_ENTITY);
+        if (entity == null) return ItemStack.EMPTY;
+        if (!(entity instanceof LivingEntity livingEntity)) return ItemStack.EMPTY;
         ItemStack heldItem = livingEntity.getMainHandItem();
 
         RaidTier raidTier;
         if (heldItem.has(ModComponents.TIER_COMPONENT.value())) {
             raidTier = heldItem.get(ModComponents.TIER_COMPONENT.value());
         }
-        else return itemStack;
+        else return ItemStack.EMPTY;
 
         RaidType raidType;
         if (heldItem.has(ModComponents.TYPE_COMPONENT.value())) {
             raidType = heldItem.get(ModComponents.TYPE_COMPONENT.value());
         }
-        else return itemStack;
+        else return ItemStack.EMPTY;
         assert raidTier != null && raidType != null;
-        if (raidType == RaidType.NONE) return itemStack;
+        if (raidType == RaidType.NONE) return ItemStack.EMPTY;
 
-        return this.getTM(raidType, lootContext.getRandom(), itemStack);
+        return this.getTM(raidType, lootContext.getRandom());
     }
 
     public static Builder<?> apply() {
         return simpleBuilder(TMTypeFunction::new);
     }
 
-    private ItemStack getTM(RaidType raidType, RandomSource randomSource, ItemStack fallback) {
+    private ItemStack getTM(RaidType raidType, RandomSource randomSource) {
         ElementalType type = switch (raidType) {
             case NORMAL -> ElementalTypes.NORMAL;
             case FIGHTING -> ElementalTypes.FIGHTING;
@@ -85,7 +85,7 @@ public class TMTypeFunction extends LootItemConditionalFunction {
             default -> null;
         };
         TechnicalMachine[] tms = TechnicalMachine.Companion.filterTms(null, type, null, null, true).toArray(TechnicalMachine[]::new);
-        if (tms.length == 0) return fallback;
+        if (tms.length == 0) return ItemStack.EMPTY;
         int index = randomSource.nextInt(tms.length);
         return tms[index].createItemStack();
     }
