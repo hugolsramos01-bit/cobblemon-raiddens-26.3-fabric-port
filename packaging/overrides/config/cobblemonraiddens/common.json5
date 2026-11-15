@@ -1,0 +1,23 @@
+{
+	"enable_spawning": true,
+	"dimension_tier_weights": {
+		"minecraft:overworld": [9.0, 15.0, 25.0, 25.0, 20.0, 5.0, 1.0]
+	},
+	"dimension_spawn_rate": {
+		"minecraft:overworld": 8192
+	},
+	"reset_mode": "GAME_TIME",
+	"reset_time": 7200,
+	"cycle_mode": "ALL",
+	"max_clears_include_fails": false,
+	"retry_failed_raids": true,
+	"sync_rewards": true,
+	"can_break": true,
+	"reward_distribution": "random",
+	"max_players_for_support": 4,
+	"required_energy": 100,
+	"raid_cap": 10000,
+	"raid_allocation": "SPIRAL",
+	"use_natural_ivs": true,
+	"player_invulnerability": true
+}

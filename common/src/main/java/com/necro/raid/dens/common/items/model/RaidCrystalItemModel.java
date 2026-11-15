@@ -17,7 +17,7 @@ public class RaidCrystalItemModel extends GeoModel<RaidCrystalBlockItem> {
 
     @Override
     public Identifier getModelResource(GeoRenderState renderState) {
-        return Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "geo/raid_crystal_block");
+        return Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raid_crystal_block");
     }
 
     @Override

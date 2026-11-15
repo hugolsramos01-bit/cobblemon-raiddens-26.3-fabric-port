@@ -49,15 +49,13 @@ public class RaidShardItem extends Item {
         int energy = getRaidEnergy(stack);
         int required = Math.max(1, CobblemonRaidDens.CONFIG.required_energy);
         Identifier model = energy >= required
-            ? Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "item/raid_shard_100")
+            ? Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raid_shard_100")
             : energy >= (required + 1) / 2
-                ? Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "item/raid_shard_50")
-                : null;
+                ? Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raid_shard_50")
+                : Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raid_shard");
 
         Identifier currentModel = stack.get(DataComponents.ITEM_MODEL);
-        if (model == null) {
-            if (currentModel != null) stack.remove(DataComponents.ITEM_MODEL);
-        } else if (!model.equals(currentModel)) {
+        if (!model.equals(currentModel)) {
             stack.set(DataComponents.ITEM_MODEL, model);
         }
     }

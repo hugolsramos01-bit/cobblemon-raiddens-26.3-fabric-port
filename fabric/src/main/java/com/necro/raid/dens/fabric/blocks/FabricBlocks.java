@@ -50,7 +50,7 @@ public class FabricBlocks extends ModBlocks {
                 Registries.BLOCK,
                 Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raid_crystal_block")
             ))),
-            block -> new RaidCrystalBlockItem(block, new Item.Properties().setId(ResourceKey.create(
+            block -> new RaidCrystalBlockItem(block, new Item.Properties().useBlockDescriptionPrefix().setId(ResourceKey.create(
                 Registries.ITEM,
                 Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raid_crystal_block")
             )))
@@ -61,7 +61,7 @@ public class FabricBlocks extends ModBlocks {
                 Registries.BLOCK,
                 Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raid_home_block")
             ))),
-            block -> new RaidHomeBlockItem(block, new Item.Properties().setId(ResourceKey.create(
+            block -> new RaidHomeBlockItem(block, new Item.Properties().useBlockDescriptionPrefix().setId(ResourceKey.create(
                 Registries.ITEM,
                 Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raid_home_block")
             )))

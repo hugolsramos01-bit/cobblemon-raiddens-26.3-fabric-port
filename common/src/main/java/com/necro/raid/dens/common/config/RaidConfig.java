@@ -18,9 +18,9 @@ public class RaidConfig implements ConfigData {
     public Map<String, double[]> dimension_tier_weights = new HashMap<>(Map.of(
         "minecraft:overworld", new double[]{9.0, 15.0, 25.0, 25.0, 20.0, 5.0, 1.0}
     ));
-    @Comment("The chance of a raid den spawning per dimension as 1 in X. Leave empty to use overworld/default. Default: {\"minecraft:overworld\": 256}")
+    @Comment("One spawn roll is made per eligible generated chunk. A larger 1-in-X value means fewer surface dens. Leave empty to disable spawning in that dimension. Default: {\"minecraft:overworld\": 8192}")
     public Map<String, Integer> dimension_spawn_rate = new HashMap<>(Map.of(
-        "minecraft:overworld", 256
+        "minecraft:overworld", 8192
     ));
     @Comment("The timer system raid dens use for resets (Options: GAME_TIME, SYSTEM_TIME, GLOBAL_GAME_TIME, GLOBAL_SYSTEM_TIME). Default: GAME_TIME")
     public RaidTimerMode reset_mode = RaidTimerMode.GAME_TIME;

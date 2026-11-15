@@ -27,6 +27,82 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
+    @GameTest(maxTicks = 400)
+    public void measureRaidWorldgenAttemptsAndCrystal(GameTestHelper helper) {
+        if (!Boolean.getBoolean("raiddens.perf.worldgen")) { helper.succeed(); return; }
+        var level = helper.getLevel();
+        var config = CobblemonRaidDens.CONFIG;
+        boolean previousEnabled = config.enable_spawning;
+        Integer previousRate = config.dimension_spawn_rate.get("minecraft:overworld");
+        BlockPos blocked = helper.absolutePos(new BlockPos(0, 1, 0));
+        BlockPos target = helper.absolutePos(new BlockPos(2, 2, 2));
+        BlockState oldBlocked = level.getBlockState(blocked), oldTarget = level.getBlockState(target), oldFloor = level.getBlockState(target.below());
+        try {
+            if (java.util.Arrays.stream(com.necro.raid.dens.common.data.raid.RaidTier.values()).noneMatch(tier -> tier.isPresent())
+                    || java.util.Arrays.stream(com.necro.raid.dens.common.data.raid.RaidType.values()).noneMatch(type -> type.isPresent()))
+                throw new AssertionError("Raid tiers/types were not loaded; the performance run would measure an early exit");
+            config.enable_spawning = true;
+            level.setBlock(blocked, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+            var feature = new com.necro.raid.dens.common.worldgen.RaidDenFeature(FabricBlocks.RAID_CRYSTAL_BLOCK.defaultBlockState());
+            var generator = level.getChunkSource().getGenerator();
+            for (int rate : new int[]{8192, 16384}) {
+                config.dimension_spawn_rate.put("minecraft:overworld", rate);
+                var random = net.minecraft.util.RandomSource.create(123456789L);
+                int attempts = 100000;
+                long start = System.nanoTime();
+                for (int i = 0; i < attempts; i++)
+                    if (feature.place(level, generator, random, blocked))
+                        throw new AssertionError("A blocked location unexpectedly generated a crystal");
+                long duration = System.nanoTime() - start;
+                var sameSeed = net.minecraft.util.RandomSource.create(123456789L);
+                int rolls = 0;
+                for (int i = 0; i < attempts; i++) if (sameSeed.nextInt(rate) == 0) rolls++;
+                System.out.printf(java.util.Locale.ROOT,
+                        "[RAID-WORLDGEN-PERF] rate=%d attempts=%d elapsed_ms=%.3f ns_per_attempt=%.1f successful_rolls=%d blocked_location=true%n",
+                        rate, attempts, duration / 1e6, (double)duration / attempts, rolls);
+            }
+            config.dimension_spawn_rate.put("minecraft:overworld", 1);
+            level.setBlock(target.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+            level.setBlock(target, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+            long start = System.nanoTime();
+            boolean placed = feature.place(level, generator, net.minecraft.util.RandomSource.create(987654321L), target);
+            long elapsed = System.nanoTime() - start;
+            if (!placed || !(level.getBlockEntity(target) instanceof RaidCrystalBlockEntity))
+                throw new AssertionError("Forced feature attempt did not create a Raid Crystal");
+            System.out.printf(java.util.Locale.ROOT, "[RAID-CRYSTAL-PERF] forced_success_ms=%.4f%n", elapsed / 1e6);
+            helper.succeed();
+        } finally {
+            config.enable_spawning = previousEnabled;
+            if (previousRate == null) config.dimension_spawn_rate.remove("minecraft:overworld");
+            else config.dimension_spawn_rate.put("minecraft:overworld", previousRate);
+            level.setBlock(blocked, oldBlocked, 2); level.setBlock(target, oldTarget, 2); level.setBlock(target.below(), oldFloor, 2);
+        }
+    }
+    @GameTest
+    public void worldgenAvailabilityReflectsReloadedTierAndTypeFlags(GameTestHelper helper) throws Exception {
+        var tiers = com.necro.raid.dens.common.data.raid.RaidTier.values();
+        var types = com.necro.raid.dens.common.data.raid.RaidType.values();
+        boolean[] oldTiers = new boolean[tiers.length], oldTypes = new boolean[types.length];
+        for (int i = 0; i < tiers.length; i++) oldTiers[i] = tiers[i].isPresent();
+        for (int i = 0; i < types.length; i++) oldTypes[i] = types[i].isPresent();
+        try {
+            var tierCheck = com.necro.raid.dens.common.worldgen.RaidDenFeature.class.getDeclaredMethod("hasPresentTier");
+            var typeCheck = com.necro.raid.dens.common.worldgen.RaidDenFeature.class.getDeclaredMethod("hasPresentType");
+            tierCheck.setAccessible(true); typeCheck.setAccessible(true);
+            for (var tier : tiers) tier.setPresent(false);
+            for (var type : types) type.setPresent(false);
+            if ((boolean)tierCheck.invoke(null) || (boolean)typeCheck.invoke(null))
+                throw new AssertionError("Worldgen accepted absent tiers or types");
+            tiers[tiers.length - 1].setPresent(true);
+            types[types.length - 1].setPresent(true);
+            if (!(boolean)tierCheck.invoke(null) || !(boolean)typeCheck.invoke(null))
+                throw new AssertionError("Worldgen missed a tier or type enabled after reload");
+            helper.succeed();
+        } finally {
+            for (int i = 0; i < tiers.length; i++) tiers[i].setPresent(oldTiers[i]);
+            for (int i = 0; i < types.length; i++) types[i].setPresent(oldTypes[i]);
+        }
+    }
     private static final String MOD_ID = CobblemonRaidDens.MOD_ID;
 
     @GameTest

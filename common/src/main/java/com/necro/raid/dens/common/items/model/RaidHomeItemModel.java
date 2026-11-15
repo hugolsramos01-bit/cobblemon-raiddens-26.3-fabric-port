@@ -9,7 +9,7 @@ import com.geckolib.renderer.base.GeoRenderState;
 public class RaidHomeItemModel extends GeoModel<RaidHomeBlockItem> {
     @Override
     public Identifier getModelResource(GeoRenderState renderState) {
-        return Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "geo/raid_crystal_block");
+        return Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raid_crystal_block");
     }
 
     @Override

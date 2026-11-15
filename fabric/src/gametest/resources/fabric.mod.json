@@ -5,6 +5,9 @@
   "name": "Cobblemon Raid Dens Game Tests",
   "environment": "*",
   "entrypoints": {
+    "fabric-client-gametest": [
+      "com.necro.raid.dens.fabric.gametest.RaidDensResourceClientTest"
+    ],
     "fabric-gametest": [
       "com.necro.raid.dens.fabric.gametest.RaidDensPortGameTests"
     ]

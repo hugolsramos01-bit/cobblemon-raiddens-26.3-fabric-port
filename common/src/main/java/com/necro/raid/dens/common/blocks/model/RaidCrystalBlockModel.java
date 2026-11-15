@@ -13,7 +13,7 @@ public class RaidCrystalBlockModel extends GeoModel<RaidCrystalBlockEntity> {
 
     @Override
     public Identifier getModelResource(GeoRenderState renderState) {
-        return Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "geo/raid_crystal_block");
+        return Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raid_crystal_block");
     }
 
     @Override
@@ -37,6 +37,6 @@ public class RaidCrystalBlockModel extends GeoModel<RaidCrystalBlockEntity> {
 
     @Override
     public Identifier getAnimationResource(RaidCrystalBlockEntity blockEntity) {
-        return Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raid_den_sparkle.animation");
+        return Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "raid_den_sparkle");
     }
 }

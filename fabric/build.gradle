@@ -8,7 +8,7 @@ fabricApi {
         createSourceSet = true
         modId = "cobblemonraiddens_test"
         enableGameTests = true
-        enableClientGameTests = false
+        enableClientGameTests = true
         eula = true
     }
 }
@@ -70,6 +70,31 @@ dependencies {
     runtimeOnly "com.electronwill.night-config:toml:3.8.4"
     runtimeOnly "de.javagl:obj:0.4.0"
     runtimeOnly "org.xerial:sqlite-jdbc:3.53.0.0"
+}
+
+loom.runs.named('gameTest') {
+    if (providers.gradleProperty('raidGameTestRunDir').isPresent())
+        runDir providers.gradleProperty('raidGameTestRunDir').get()
+    if (providers.gradleProperty('raidGameTestFilter').isPresent())
+        vmArg '-Dfabric-api.gametest.filter=' + providers.gradleProperty('raidGameTestFilter').get()
+    if (providers.gradleProperty('raidWorldgenPerf').isPresent())
+        vmArg '-Draiddens.perf.worldgen=true'
+}
+
+loom.runs.named('clientGameTest') {
+    if (providers.gradleProperty('verificationMods').isPresent())
+        vmArg '-Dfabric.addMods=' + providers.gradleProperty('verificationMods').get()
+    vmArg '-DraidDens.verifyAdventure=' + providers.gradleProperty('verifyAdventure').getOrElse('false')
+    vmArg '-Xmx4G'
+}
+
+// The Architectury development transformer leaves non-daemon worker pools
+// alive after the client exits. Use Fabric DLI for this test process only.
+tasks.matching { it.name == 'runClientGameTest' }.configureEach {
+    doFirst {
+        mainClass.set('net.fabricmc.devlaunchinjector.Main')
+        jvmArgs = jvmArgs.findAll { !it.startsWith('-javaagent:') || !it.contains('architectury-transformer') }
+    }
 }
 
 processResources {

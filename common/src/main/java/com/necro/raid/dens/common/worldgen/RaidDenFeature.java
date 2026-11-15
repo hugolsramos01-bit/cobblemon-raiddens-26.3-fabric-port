@@ -25,9 +25,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.LevelAccessor;
 
-import java.util.Arrays;
-
 public class RaidDenFeature implements Feature {
+    // Enum.values() clones an array on each call; worldgen checks the live
+    // presence flags for every attempted chunk, including after data reloads.
+    private static final RaidTier[] TIERS = RaidTier.values();
+    private static final RaidType[] TYPES = RaidType.values();
     public static final MapCodec<RaidDenFeature> CODEC = RecordCodecBuilder.mapCodec(instance -> instance
         .group(BlockState.CODEC.fieldOf("state").forGetter(feature -> feature.blockState))
         .apply(instance, RaidDenFeature::new));
@@ -46,8 +48,8 @@ public class RaidDenFeature implements Feature {
     @Override
     public boolean place(WorldGenLevel level, ChunkGenerator generator, RandomSource random, BlockPos origin) {
         if (!CobblemonRaidDens.CONFIG.enable_spawning) return false;
-        else if (Arrays.stream(RaidTier.values()).noneMatch(RaidTier::isPresent)) return false;
-        else if (Arrays.stream(RaidType.values()).noneMatch(RaidType::isPresent)) return false;
+        else if (!hasPresentTier()) return false;
+        else if (!hasPresentType()) return false;
 
         String dimension = level.getLevel().dimension().identifier().toString();
         int chance = CobblemonRaidDens.CONFIG.dimension_spawn_rate.getOrDefault(dimension, 0);
@@ -97,6 +99,16 @@ public class RaidDenFeature implements Feature {
         }, (id, error) -> handleError(level, blockPos, id), level.getServer());
 
         return true;
+    }
+
+    private static boolean hasPresentTier() {
+        for (RaidTier tier : TIERS) if (tier.isPresent()) return true;
+        return false;
+    }
+
+    private static boolean hasPresentType() {
+        for (RaidType type : TYPES) if (type.isPresent()) return true;
+        return false;
     }
 
     private void handleError(WorldGenLevel level, BlockPos blockPos, Identifier boss) {
