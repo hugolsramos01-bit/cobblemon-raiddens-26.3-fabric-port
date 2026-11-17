@@ -4,6 +4,8 @@ Use esta lista para registrar a validação do port. Marque uma caixa só depois
 
 ## Estado registrado
 
+- **2026-11-16 — revisão da branch Fabric 26.3:** sete testes obrigatórios de servidor passaram. O teste de cliente carregou modelos, animações e texturas e renderizou itens e mundo. O JAR com a licença MIT iniciou um servidor dedicado isolado com Cobblemon 1.8.4 e encerrou corretamente, sem conexão de jogador. Os cenários de batalha completa e multiplayer abaixo continuam pendentes. Consulte `port-26.3-review.md` para versões e comparação com o original.
+
 - **2026-10-18 — GameTests Fabric:** `:fabric:runGameTest` terminou com sucesso: 5 testes requeridos passaram no total. Quatro cenários abaixo são deste port; o quinto pertence ao conjunto carregado pelo ambiente.
 - **Coberto pelos GameTests do port:** registro e colocação do Raid Crystal; shard abaixo do limite não converte; shard carregado converte; persistência serializada do estado global/reset e sync do boss.
 - **Ainda não é E2E:** não foi iniciada uma raid real, não ocorreu batalha contra um boss e não foram verificados vitória, derrota, captura ou recompensa.
