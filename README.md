@@ -3,7 +3,16 @@
 [![Discord](https://img.shields.io/discord/1355016729679499284?style=for-the-badge&logo=discord&label=Discord)](https://discord.gg/6jBar3y6nt)
 [![GitHub](https://img.shields.io/badge/GitHub-565656?style=for-the-badge&logo=github)](https://github.com/necro50n3/cobblemon-raiddens)
 
-# Cobblemon Raid Dens
+# Cobblemon Raid Dens — Fabric 26.3 port
+
+This is an experimental community port of Cobblemon Raid Dens 0.13.3 for Minecraft 26.3 and Fabric. The original mod was created by [necro50n3 and contributors](https://github.com/necro50n3/cobblemon-raiddens). Its MIT license and copyright notice are included in [LICENSE](LICENSE).
+
+The port targets the [community Cobblemon Fabric 26.3 port](https://github.com/hugolsramos01-bit/cobblemon-26.3-fabric-port). The Cobblemon 1.8.4 integration is being prepared, and the public default branch currently targets 1.8.2. The port also needs compatible Fabric API, Fabric Language Kotlin and GeckoLib versions. See `gradle.properties` for the versions used by this source tree.
+
+Automated server and client tests cover selected raid data, rendering and gameplay paths. A two-player raid, including shared boss health, disconnects and rewards, remains to be validated. The [test checklist](docs/raid-dens-test-checklist-26.3.md) records individual scenarios and their status.
+
+This repository is a work in progress. The current upstream Raid Dens has newer releases than the 0.13.3 baseline used here. Review their changes before treating this port as feature-equivalent to the latest upstream release.
+
 Pokemon's raid dens have finally made their way to Cobblemon! Face the MIGHTY raid Pokemon in an epic battle just like in the main series.
 
 ![Raid Crystal](https://i.imgur.com/vkJYS5d.png)
