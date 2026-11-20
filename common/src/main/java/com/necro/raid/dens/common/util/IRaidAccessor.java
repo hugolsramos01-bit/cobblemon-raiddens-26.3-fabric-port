@@ -11,7 +11,7 @@ public interface IRaidAccessor {
     void crd_setRaidId(UUID raidId);
     RaidBoss crd_getRaidBoss();
     Identifier crd_getRaidBossId();
-    void crd_setRaidBoss(Identifier raidBoss);
+    void crd_setRaidBoss(Identifier raid);
     boolean crd_isRaidBoss();
     void crd_flagForRemoval();
     void crd_setRaidState(RaidState state);

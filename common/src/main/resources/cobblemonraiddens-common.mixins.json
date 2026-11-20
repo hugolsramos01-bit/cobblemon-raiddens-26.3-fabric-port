@@ -30,6 +30,7 @@
         "battlesync.SwapSideConditionsInstructionMixin",
         "battlesync.WeatherInstructionMixin",
         "den.LavaFluidMixin",
+        "player.PlayerExtensionsKtMixin",
         "player.ServerPlayerMixin",
         "raid.BattleActorMixin",
         "raid.BattleRegistryMixin",

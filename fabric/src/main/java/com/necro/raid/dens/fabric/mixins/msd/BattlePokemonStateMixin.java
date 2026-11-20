@@ -3,6 +3,7 @@ package com.necro.raid.dens.fabric.mixins.msd;
 import com.cobblemon.mod.common.battles.pokemon.BattlePokemon;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.necro.raid.dens.common.raids.RaidInstance;
+import com.necro.raid.dens.common.raids.RaidSession;
 import com.necro.raid.dens.common.raids.battle.RaidBattleState;
 import com.necro.raid.dens.common.raids.helpers.RaidHelper;
 import com.necro.raid.dens.common.util.IRaidAccessor;
@@ -27,9 +28,11 @@ public class BattlePokemonStateMixin {
     private static void modifyStatChanges(BattlePokemon pokemon, boolean includeProperties, boolean includeAbility, boolean includeMoves, boolean includeItem, CallbackInfoReturnable<?> cir, @Local Map<String, Integer> statChanges) {
         if (pokemon.getEntity() == null) return;
         else if (!((IRaidAccessor) pokemon.getEntity()).crd_isRaidBoss()) return;
+        RaidSession session = RaidHelper.ACTIVE_RAIDS.get(((IRaidAccessor) pokemon.getEntity()).crd_getRaidId());
+        if (session == null) return;
+        RaidInstance raid = session.getActive();
+        if (raid == null || !raid.canSync()) return;
         statChanges.clear();
-        RaidInstance raid = RaidHelper.ACTIVE_RAIDS.get(((IRaidAccessor) pokemon.getEntity()).crd_getRaidId());
-        if (raid == null) return;
         RaidBattleState battleState = raid.getBattleState();
         battleState.bossSide.pokemon.boosts.forEach((stat, boost) ->
             statChanges.put(stat.getShowdownId(), boost)

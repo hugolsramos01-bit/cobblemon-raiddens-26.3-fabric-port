@@ -37,7 +37,7 @@ public class RaidDenKeybinds {
             Minecraft.getInstance().setScreenAndShow(ClickHandler.SCREEN);
         }
 
-        if (!RaidDenGuiManager.hasOverlayQueue()) return;
+        if (!RaidDenGuiManager.hasQueue()) return;
 
         if (ACCEPT_SHORTCUT.isDown() && !wasPressed) {
             ACCEPT_SHORTCUT.consumeClick();

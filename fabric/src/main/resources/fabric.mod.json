@@ -12,7 +12,7 @@
         "issues": "https://github.com/necro50n3/cobblemon-raiddens/issues"
     },
     "license": "MIT License",
-    "icon": "assets/cobblemonraiddens/icon.png",
+    "icon": "assets/${archives_name}/icon.png",
     "environment": "*",
     "entrypoints": {
         "main": [
@@ -49,10 +49,11 @@
     "depends": {
         "minecraft": "${minecraft_version}",
         "cobblemon": ">=${cobblemon_version}",
-        "geckolib": ">=${geckolib_version}"
+        "geckolib": ">=${geckolib_version}",
+        "asymmetricbattles": ">=${asymmetricbattles_version}"
     },
     "suggests": {
-        "mega_showdown": ">=1.0+1.8+1.21.1",
+        "mega_showdown": "*",
         "cobbledollars": ">=2.0.0",
         "rctapi": ">=0.16.0"
     }

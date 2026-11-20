@@ -16,6 +16,8 @@ import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 import com.mojang.blaze3d.vertex.PoseStack;
 import org.jetbrains.annotations.NotNull;
@@ -27,6 +29,7 @@ public class RaidCrystalRenderer extends GeoBlockRenderer<RaidCrystalBlockEntity
     private static final DataTicket<Integer> BEAM_HEIGHT = DataTicket.create("cobblemonraiddens:beam_height", Integer.class);
     private static final DataTicket<Integer> BEAM_COLOR = DataTicket.create("cobblemonraiddens:beam_color", Integer.class);
     private static final DataTicket<Integer> BEAM_ALPHA = DataTicket.create("cobblemonraiddens:beam_alpha", Integer.class);
+    private static final DataTicket<Boolean> ADVENTURE_BEAM = DataTicket.create("cobblemonraiddens:adventure_beam", Boolean.class);
 
     @SuppressWarnings("unused")
     public RaidCrystalRenderer(BlockEntityRendererProvider.Context context) {
@@ -45,8 +48,9 @@ public class RaidCrystalRenderer extends GeoBlockRenderer<RaidCrystalBlockEntity
         geoState.addGeckolibData(SHOW_BEAM, showBeam && (legacyBeam || blockEntity.getBeamHeight() > 4));
         geoState.addGeckolibData(LEGACY_BEAM, legacyBeam);
         geoState.addGeckolibData(BEAM_HEIGHT, legacyBeam ? 1024 : blockEntity.getBeamHeight());
-        geoState.addGeckolibData(BEAM_COLOR, blockEntity.getBlockState().getValue(RaidCrystalBlock.RAID_TYPE).getColor());
-        geoState.addGeckolibData(BEAM_ALPHA, blockEntity.getBlockState().getValue(RaidCrystalBlock.RAID_TIER).getAlpha());
+        geoState.addGeckolibData(BEAM_COLOR, getColor(blockEntity));
+        geoState.addGeckolibData(BEAM_ALPHA, getAlpha(blockEntity));
+        geoState.addGeckolibData(ADVENTURE_BEAM, blockEntity.getBlockState().getValue(RaidCrystalBlock.IS_ADVENTURE));
     }
 
     @Override
@@ -60,16 +64,27 @@ public class RaidCrystalRenderer extends GeoBlockRenderer<RaidCrystalBlockEntity
         int height = geoState.getOrDefaultGeckolibData(BEAM_HEIGHT, 0);
         int color = geoState.getOrDefaultGeckolibData(BEAM_COLOR, 0xFFFFFF);
         int alpha = geoState.getOrDefaultGeckolibData(BEAM_ALPHA, 255);
+        boolean adventure = geoState.getOrDefaultGeckolibData(ADVENTURE_BEAM, false);
 
         if (legacy) {
             RaidCrystalBeamRenderer.submit(poseStack, collector, Identifier.withDefaultNamespace("textures/entity/beacon_beam.png"),
                 height, color, 255, 0.25f);
         } else {
-            RaidCrystalBeamRenderer.submit(poseStack, collector, RaidCrystalBeamRenderer.BEAM_LOCATION,
+            RaidCrystalBeamRenderer.submit(poseStack, collector, adventure ? RaidCrystalBeamRenderer.ADVENTURE_BEAM_LOCATION : RaidCrystalBeamRenderer.BEAM_LOCATION,
                 height, color, alpha, 0.25f);
-            RaidCrystalBeamRenderer.submit(poseStack, collector, RaidCrystalBeamRenderer.GLOW_LOCATION,
+            RaidCrystalBeamRenderer.submit(poseStack, collector, adventure ? RaidCrystalBeamRenderer.ADVENTURE_GLOW_LOCATION : RaidCrystalBeamRenderer.GLOW_LOCATION,
                 5, color, alpha, 0.5f);
         }
+    }
+
+    private int getColor(BlockEntity blockEntity) {
+        if (blockEntity.getBlockState().getValue(RaidCrystalBlock.IS_ADVENTURE)) return 16777215;
+        else return blockEntity.getBlockState().getValue(RaidCrystalBlock.RAID_TYPE).getColor();
+    }
+
+    private int getAlpha(BlockEntity blockEntity) {
+        if (blockEntity.getBlockState().getValue(RaidCrystalBlock.IS_ADVENTURE)) return CobblemonRaidDensClient.CLIENT_CONFIG.beam_strength_adventure;
+        else return blockEntity.getBlockState().getValue(RaidCrystalBlock.RAID_TIER).getAlpha();
     }
 
     @Override

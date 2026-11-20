@@ -105,6 +105,6 @@ public class RaidShardItem extends Item {
 
     public static ItemStack createConversionResult(ItemStack shard) {
         if (getRaidEnergy(shard) < CobblemonRaidDens.CONFIG.required_energy) return ItemStack.EMPTY;
-        return ModBlocks.INSTANCE.getRaidCrystalBlock().asItem().getDefaultInstance();
+        return ModBlocks.RAID_CRYSTAL_BLOCK.value().asItem().getDefaultInstance();
     }
 }

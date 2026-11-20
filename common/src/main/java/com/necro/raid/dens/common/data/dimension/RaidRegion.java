@@ -2,7 +2,7 @@ package com.necro.raid.dens.common.data.dimension;
 
 import com.necro.raid.dens.common.blocks.ModBlocks;
 import com.necro.raid.dens.common.dimensions.ModDimensions;
-import com.necro.raid.dens.common.registry.RaidDenRegistry;
+import com.necro.raid.dens.common.registry.CustomRaidRegistries;
 import com.necro.raid.dens.common.util.IRaidTeleporter;
 import com.necro.raid.dens.common.util.RaidUtils;
 import net.minecraft.core.BlockPos;
@@ -50,16 +50,20 @@ public class RaidRegion {
         return this.bound;
     }
 
+    public Identifier structure() {
+        return this.structure;
+    }
+
     public BlockPos getOffset() {
-        return BlockPos.containing(RaidDenRegistry.getOffset(this.structure).add(Vec3.atBottomCenterOf(this.centre)));
+        return BlockPos.containing(CustomRaidRegistries.RAID_DEN_REGISTRY.getOffset(this.structure).add(Vec3.atBottomCenterOf(this.centre)));
     }
 
     public Vec3 getPlayerPos() {
-        return RaidDenRegistry.getPlayerPos(this.structure).add(Vec3.atLowerCornerOf(this.centre));
+        return CustomRaidRegistries.RAID_DEN_REGISTRY.getPlayerPos(this.structure).add(Vec3.atLowerCornerOf(this.centre));
     }
 
     public Vec3 getBossPos() {
-        return RaidDenRegistry.getBossPos(this.structure).add(Vec3.atLowerCornerOf(this.centre));
+        return CustomRaidRegistries.RAID_DEN_REGISTRY.getBossPos(this.structure).add(Vec3.atLowerCornerOf(this.centre));
     }
 
     public void clearRegion(ServerLevel level) {
@@ -112,7 +116,7 @@ public class RaidRegion {
     public void placeStructure(ServerLevel level) {
         StructureTemplateManager manager = level.getStructureTemplateManager();
         StructureTemplate template = manager.get(this.structure).orElseGet(() -> {
-            this.structure = RaidDenRegistry.DEFAULT;
+            this.structure = CustomRaidRegistries.RAID_DEN_REGISTRY.defaultKey();
             return manager.getOrCreate(this.structure);
         });
 
@@ -125,8 +129,13 @@ public class RaidRegion {
         BlockPos offset = this.getOffset();
         template.placeInWorld(level, offset, offset, settings, level.getRandom(), 2);
 
-        level.setBlock(this.centre(), ModBlocks.INSTANCE.getRaidHomeBlock().defaultBlockState(), 2);
+        level.setBlock(this.centre(), ModBlocks.RAID_HOME_BLOCK.value().defaultBlockState(), 2);
 
+        ChunkPos chunkPos = ChunkPos.containing(this.centre());
+        level.setChunkForced(chunkPos.x(), chunkPos.z(), true);
+    }
+
+    public void addRegionTicket(ServerLevel level) {
         ChunkPos chunkPos = ChunkPos.containing(this.centre());
         level.setChunkForced(chunkPos.x(), chunkPos.z(), true);
     }

@@ -7,6 +7,7 @@ out/
 classes/
 run/
 lib/
+/.architectury-transformer
 
 # eclipse
 
@@ -41,3 +42,4 @@ hs_err_*.log
 replay_*.log
 *.hprof
 *.jfr
+.env

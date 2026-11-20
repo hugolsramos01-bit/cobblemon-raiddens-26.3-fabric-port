@@ -15,11 +15,14 @@ import java.util.function.UnaryOperator;
 
 public class FabricComponents {
     public static void registerDataComponents() {
+        ModComponents.MIN_TIER = Holder.direct(registerComponent("min_tier", builder -> builder.persistent(RaidTier.codec())));
+        ModComponents.MAX_TIER = Holder.direct(registerComponent("max_tier", builder -> builder.persistent(RaidTier.codec())));
         ModComponents.TIER_COMPONENT = Holder.direct(registerComponent("raid_tier", builder -> builder.persistent(RaidTier.codec())));
         ModComponents.FEATURE_COMPONENT = Holder.direct(registerComponent("raid_feature", builder -> builder.persistent(Codec.STRING)));
         ModComponents.TYPE_COMPONENT = Holder.direct(registerComponent("raid_type", builder -> builder.persistent(RaidType.codec())));
         ModComponents.BOSS_COMPONENT = Holder.direct(registerComponent("raid_boss", builder -> builder.persistent(Identifier.CODEC)));
         ModComponents.BONUS_LOOT_COMPONENT = Holder.direct(registerComponent("bonus_loot", builder -> builder.persistent(Codec.BOOL)));
+        ModComponents.ADVENTURE_COMPONENT = Holder.direct(registerComponent("is_adventure", builder -> builder.persistent(Codec.BOOL)));
 
         ModComponents.RAID_DEN_KEY = Holder.direct(registerComponent("raid_den_key", builder -> builder.persistent(Codec.BOOL)));
         ModComponents.REMOTE_KEY = Holder.direct(registerComponent("remote_key", builder -> builder.persistent(Codec.BOOL)));

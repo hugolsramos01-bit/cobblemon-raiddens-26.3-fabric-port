@@ -25,11 +25,12 @@ repositories {
 }
 
 dependencies {
+    compileOnly files(findProperty('asymmetricBattlesJar') ?: rootProject.file('../asymmetric-battles-26.3-port/fabric/build/libs/asymmetricbattles-fabric-1.4.2+1.8.4+26.3-dev.jar'))
     compileOnly "net.fabricmc:fabric-loader:$rootProject.fabric_loader_version"
     compileOnly "com.geckolib:geckolib-common-$rootProject.minecraft_version:$rootProject.geckolib_version"
-    compileOnly "com.cobblemon:mod:$rootProject.cobblemon_version:dev"
+    compileOnly files(findProperty('cobblemonCommonJar') ?: rootProject.file('../cobblemon-184-public-prep/common/build/libs/common-1.8.4+26.3-dev.jar'))
     compileOnly "com.bedrockk:molang:1.1.20"
-    compileOnly(libs.graal.core)
+    compileOnly(libs.graal.sdk)
 
     compileOnly "com.terraformersmc:modmenu:21.0.0"
     compileOnly "maven.modrinth:jade:$rootProject.jade_version+fabric"
@@ -45,6 +46,7 @@ dependencies {
     compileOnly "curse.maven:cobblemon-mega-showdown-1189523:8870188"
     compileOnly "dev.architectury:architectury:22.0.5"
 
+    compileOnly "curse.maven:cobblemon-genesis-forms-1291013:8858912"
     compileOnly "curse.maven:cobblemon-shadowed-hearts-1438842:7577271"
 
     compileOnly "mezz.jei:jei-26.3-common-api:31.9.0.58"

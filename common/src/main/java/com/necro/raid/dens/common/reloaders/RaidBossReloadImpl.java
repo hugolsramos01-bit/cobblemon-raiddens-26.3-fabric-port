@@ -3,8 +3,9 @@ package com.necro.raid.dens.common.reloaders;
 import com.google.gson.JsonObject;
 import com.necro.raid.dens.common.CobblemonRaidDens;
 import com.necro.raid.dens.common.data.raid.RaidBoss;
-import com.necro.raid.dens.common.registry.RaidRegistry;
 import net.minecraft.resources.Identifier;
+import com.necro.raid.dens.common.registry.CustomRaidRegistries;
+import com.necro.raid.dens.common.registry.generator.RaidGenerator;
 
 public class RaidBossReloadImpl extends AbstractReloadImpl {
     public RaidBossReloadImpl() {
@@ -14,7 +15,7 @@ public class RaidBossReloadImpl extends AbstractReloadImpl {
     @Override
     protected void preLoad() {
         CobblemonRaidDens.LOGGER.info("Registering raid bosses");
-        RaidRegistry.clear();
+        CustomRaidRegistries.RAID_REGISTRY.clear();
     }
 
     @Override
@@ -22,7 +23,8 @@ public class RaidBossReloadImpl extends AbstractReloadImpl {
         RaidBoss raidBoss = RaidBoss.GSON.fromJson(object, RaidBoss.class);
         raidBoss.setId(key);
         raidBoss.applyDefaults();
-        RaidRegistry.register(raidBoss);
+        CustomRaidRegistries.RAID_REGISTRY.register(raidBoss);
+        RaidGenerator.INSTANCE.add(raidBoss.getReward().getSpecies());
     }
 
     @Override
@@ -31,5 +33,7 @@ public class RaidBossReloadImpl extends AbstractReloadImpl {
     }
 
     @Override
-    protected void postLoad() {}
+    protected void postLoad() {
+        RaidGenerator.INSTANCE.generate();
+    }
 }

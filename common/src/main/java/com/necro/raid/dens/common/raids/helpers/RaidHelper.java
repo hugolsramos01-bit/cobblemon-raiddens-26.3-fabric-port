@@ -3,13 +3,15 @@ package com.necro.raid.dens.common.raids.helpers;
 import com.necro.raid.dens.common.CobblemonRaidDens;
 import com.necro.raid.dens.common.blocks.entity.RaidCrystalBlockEntity;
 import com.necro.raid.dens.common.data.raid.RaidResetContext;
-import com.necro.raid.dens.common.raids.RaidInstance;
+import com.necro.raid.dens.common.data.raid.RaidSyncContext;
+import com.necro.raid.dens.common.raids.RaidSession;
 import com.necro.raid.dens.common.raids.RaidState;
 import com.necro.raid.dens.common.raids.RequestHandler;
 import com.necro.raid.dens.common.raids.rewards.RewardHandler;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.*;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -31,12 +33,13 @@ public class RaidHelper extends SavedData {
     );
     private static final RaidResetContext INITIAL_GLOBAL_RESET = new RaidResetContext(0, 0, 0);
 
-    public static final Map<UUID, RaidInstance> ACTIVE_RAIDS = new HashMap<>();
+    public static final Map<UUID, RaidSession> ACTIVE_RAIDS = new HashMap<>();
     public static final Map<UUID, RequestHandler> REQUEST_QUEUE = new HashMap<>();
     public static final Map<UUID, RewardHandler> REWARD_QUEUE = new HashMap<>();
 
     private final Map<UUID, Set<UUID>> CLEARED_RAIDS = new HashMap<>();
     private final Map<UUID, RaidState> RAID_CLOSE_QUEUE = new HashMap<>();
+    private final Map<UUID, Map<Identifier, RaidSyncContext>> RAID_SYNC = new HashMap<>();
     private RaidResetContext GLOBAL_RESET = new RaidResetContext(0, 0, 0);
 
     public static void initRequest(ServerPlayer host, RaidCrystalBlockEntity blockEntity) {
@@ -65,7 +68,7 @@ public class RaidHelper extends SavedData {
     }
 
     public static void closeRaid(UUID raid, RaidState raidState, ServerLevel level) {
-        RaidInstance instance = ACTIVE_RAIDS.remove(raid);
+        RaidSession instance = ACTIVE_RAIDS.remove(raid);
         if (instance == null) return;
 
         if (raidState == RaidState.CANCELLED) RaidRegionHelper.clearRegion(raid, level);
@@ -105,6 +108,20 @@ public class RaidHelper extends SavedData {
         return state;
     }
 
+    public static RaidSyncContext getRaidSync(UUID raid, Identifier boss) {
+        return INSTANCE.RAID_SYNC.getOrDefault(raid, new HashMap<>()).get(boss);
+    }
+
+    public static void setRaidSync(UUID raid, Identifier boss, RaidSyncContext context) {
+        INSTANCE.RAID_SYNC.computeIfAbsent(raid, uuid -> new HashMap<>()).put(boss, context);
+        INSTANCE.setDirty();
+    }
+
+    public static void clearRaidSync(UUID raid) {
+        INSTANCE.RAID_SYNC.remove(raid);
+        INSTANCE.setDirty();
+    }
+
     public static RaidResetContext getGlobalCycle() {
         return INSTANCE == null ? INITIAL_GLOBAL_RESET : INSTANCE.GLOBAL_RESET;
     }
@@ -135,8 +152,8 @@ public class RaidHelper extends SavedData {
             default -> {}
         }
 
-        List<RaidInstance> raids = new ArrayList<>(ACTIVE_RAIDS.values());
-        raids.forEach(RaidInstance::tick);
+        List<RaidSession> raids = new ArrayList<>(ACTIVE_RAIDS.values());
+        raids.forEach(RaidSession::tick);
     }
 
     public static RaidHelper create() {
@@ -175,6 +192,17 @@ public class RaidHelper extends SavedData {
             RaidState state = RaidState.fromString(entry.getStringOr("state", ""));
 
             data.RAID_CLOSE_QUEUE.put(UUID.fromString(uuid), state);
+        }
+
+        ListTag raidSync = compoundTag.getListOrEmpty("raid_sync");
+        for (Tag t : raidSync) {
+            CompoundTag entry = (CompoundTag) t;
+            String raid = entry.getStringOr("uuid", "");
+            if (raid.isEmpty() || entry.getStringOr("boss", "").isEmpty()) continue;
+            Identifier boss = Identifier.parse(entry.getStringOr("boss", ""));
+            RaidSyncContext context = RaidSyncContext.load(entry.getCompoundOrEmpty("context"));
+
+            data.RAID_SYNC.computeIfAbsent(UUID.fromString(raid), uuid -> new HashMap<>()).put(boss, context);
         }
 
         REWARD_QUEUE.clear();
@@ -221,6 +249,19 @@ public class RaidHelper extends SavedData {
             raidCloseQueue.add(e);
         }
         compoundTag.put("raid_close_queue", raidCloseQueue);
+
+        ListTag raidSync = new ListTag();
+        for (Map.Entry<UUID, Map<Identifier, RaidSyncContext>> entry : RAID_SYNC.entrySet()) {
+            for (Map.Entry<Identifier, RaidSyncContext> context : entry.getValue().entrySet()) {
+                CompoundTag e = new CompoundTag();
+                e.putString("uuid", entry.getKey().toString());
+                e.putString("boss", context.getKey().toString());
+                e.put("context", context.getValue().save(new CompoundTag()));
+
+                raidSync.add(e);
+            }
+        }
+        compoundTag.put("raid_sync", raidSync);
 
         ListTag rewardQueueTag = new ListTag();
         for (RewardHandler handler : REWARD_QUEUE.values()) {

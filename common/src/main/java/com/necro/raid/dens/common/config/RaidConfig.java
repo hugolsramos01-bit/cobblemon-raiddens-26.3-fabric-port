@@ -42,6 +42,8 @@ public class RaidConfig implements ConfigData {
     public int max_players_for_support = 4;
     @Comment("The amount of raid energy required to convert a raid shard. Default: 100")
     public int required_energy = 100;
+    @Comment("Maximum number of Wishing Piece rerolls a den allows before its natural reset. Set to -1 for unlimited. Default: 1")
+    public int wish_uses = 1;
     @Comment("How many raids can occur simultaneously. Determines raid coordinate allocation. Default: 10000")
     public int raid_cap = 10000;
     @Comment("How raid coordinate allocation is determined (Options: SPIRAL, RANDOM). Default: SPIRAL")

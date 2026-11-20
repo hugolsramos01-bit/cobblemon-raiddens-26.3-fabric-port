@@ -73,10 +73,11 @@ public class PlayerJoinInstruction implements ActionEffectInstruction {
     @Override
     public void runActionEffect(@NotNull PokemonBattle battle, @NotNull MoLangRuntime runtime) {
         if (this.pokemon == null) return;
-        RaidInstance raid = ((IRaidBattle) battle).crd_getRaidBattle();
+        RaidInstance raid = ((IRaidBattle) battle).crd_getRaidSession().getActive();
         if (raid == null) return;
 
         battle.dispatch(() -> {
+            if (this.pokemon.getEntity() == null || this.pokemon.getEntity().isDeadOrDying()) return DispatchResultKt.getGO();
             ActionEffectTimeline actionEffect = ActionEffects.INSTANCE.getActionEffects().get(cobblemonResource("pause"));
             List<Object> providers = new ArrayList<>(List.of(battle));
             providers.add(new UsersProvider(this.pokemon.getEffectedPokemon().getEntity()));
@@ -98,7 +99,7 @@ public class PlayerJoinInstruction implements ActionEffectInstruction {
     public void postActionEffect(@NotNull PokemonBattle battle) {
         String player = message.argumentAt(1);
         if (this.pokemon == null || player == null || this.pokemon.getEntity() == null) return;
-        RaidInstance raid = ((IRaidBattle) battle).crd_getRaidBattle();
+        RaidInstance raid = ((IRaidBattle) battle).crd_getRaidSession().getActive();
         if (raid == null) return;
 
         battle.dispatch(() -> {

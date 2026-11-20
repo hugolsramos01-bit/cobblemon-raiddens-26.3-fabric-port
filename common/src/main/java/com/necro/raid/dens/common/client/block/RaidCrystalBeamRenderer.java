@@ -13,6 +13,8 @@ import net.minecraft.resources.Identifier;
 public final class RaidCrystalBeamRenderer {
     public static final Identifier BEAM_LOCATION = Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/entity/raid_den_beam.png");
     public static final Identifier GLOW_LOCATION = Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/entity/raid_den_glow.png");
+    public static final Identifier ADVENTURE_BEAM_LOCATION = Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/entity/raid_adventure_beam.png");
+    public static final Identifier ADVENTURE_GLOW_LOCATION = Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "textures/entity/raid_adventure_glow.png");
 
     private RaidCrystalBeamRenderer() {}
 

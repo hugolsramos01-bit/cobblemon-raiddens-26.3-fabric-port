@@ -1,5 +1,8 @@
 package com.necro.raid.dens.common.blocks.block;
 
+import com.mojang.serialization.MapCodec;
+import com.necro.raid.dens.common.blocks.ModBlocks;
+import com.necro.raid.dens.common.blocks.entity.RaidHomeBlockEntity;
 import com.necro.raid.dens.common.util.IRaidTeleporter;
 import com.necro.raid.dens.common.util.RaidUtils;
 import net.minecraft.core.BlockPos;
@@ -15,7 +18,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.NotNull;
 
-public abstract class RaidHomeBlock extends BaseEntityBlock {
+public class RaidHomeBlock extends BaseEntityBlock {
+
     public RaidHomeBlock(Properties settings) {
         super(settings);
     }
@@ -35,9 +39,10 @@ public abstract class RaidHomeBlock extends BaseEntityBlock {
         return InteractionResult.PASS;
     }
 
+
     @Override
     public BlockEntity newBlockEntity(@NotNull BlockPos blockPos, @NotNull BlockState blockState) {
-        return null;
+        return new RaidHomeBlockEntity(ModBlocks.RAID_HOME_BLOCK_ENTITY.value(), blockPos, blockState);
     }
 
     @Override

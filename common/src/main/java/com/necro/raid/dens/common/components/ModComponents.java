@@ -8,10 +8,13 @@ import net.minecraft.resources.Identifier;
 
 public class ModComponents {
     public static Holder<DataComponentType<RaidTier>> TIER_COMPONENT;
+    public static Holder<DataComponentType<RaidTier>> MIN_TIER;
+    public static Holder<DataComponentType<RaidTier>> MAX_TIER;
     public static Holder<DataComponentType<String>> FEATURE_COMPONENT;
     public static Holder<DataComponentType<RaidType>> TYPE_COMPONENT;
     public static Holder<DataComponentType<Identifier>> BOSS_COMPONENT;
     public static Holder<DataComponentType<Boolean>> BONUS_LOOT_COMPONENT;
+    public static Holder<DataComponentType<Boolean>> ADVENTURE_COMPONENT;
 
     public static Holder<DataComponentType<Boolean>> RAID_DEN_KEY;
     public static Holder<DataComponentType<Boolean>> REMOTE_KEY;

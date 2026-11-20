@@ -4,8 +4,8 @@ import  com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
 import com.necro.raid.dens.common.CobblemonRaidDens;
 import com.necro.raid.dens.common.mixins.tags.TagEntryMixin;
-import com.necro.raid.dens.common.registry.RaidRegistry;
 import net.minecraft.resources.Identifier;
+import com.necro.raid.dens.common.registry.CustomRaidRegistries;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.tags.TagEntry;
@@ -62,7 +62,7 @@ public class RaidTagReloadImpl extends AbstractReloadImpl {
 
     @Override
     protected void postLoad() {
-        RaidRegistry.setTags(this.resolve(this.files));
+        CustomRaidRegistries.RAID_REGISTRY.setTags(this.resolve(this.files));
     }
 
     private TagFile mergeTags(TagFile base, TagFile additional) {

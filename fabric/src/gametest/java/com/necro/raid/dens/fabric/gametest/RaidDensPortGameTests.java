@@ -10,7 +10,7 @@ import com.necro.raid.dens.common.items.ModItems;
 import com.necro.raid.dens.common.items.item.RaidShardItem;
 import com.necro.raid.dens.common.raids.helpers.RaidHelper;
 import com.necro.raid.dens.common.raids.RaidState;
-import com.necro.raid.dens.fabric.blocks.FabricBlocks;
+import com.necro.raid.dens.common.blocks.ModBlocks;
 import net.fabricmc.fabric.api.gametest.v1.CustomTestMethodInvoker;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -43,7 +43,7 @@ public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
                 throw new AssertionError("Raid tiers/types were not loaded; the performance run would measure an early exit");
             config.enable_spawning = true;
             level.setBlock(blocked, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
-            var feature = new com.necro.raid.dens.common.worldgen.RaidDenFeature(FabricBlocks.RAID_CRYSTAL_BLOCK.defaultBlockState());
+            var feature = new com.necro.raid.dens.common.worldgen.RaidDenFeature(ModBlocks.RAID_CRYSTAL_BLOCK.value().defaultBlockState());
             var generator = level.getChunkSource().getGenerator();
             for (int rate : new int[]{8192, 16384}) {
                 config.dimension_spawn_rate.put("minecraft:overworld", rate);
@@ -106,24 +106,159 @@ public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
     private static final String MOD_ID = CobblemonRaidDens.MOD_ID;
 
     @GameTest
+    public void raidSelectionCacheRespectsAdventureFilter(GameTestHelper helper) {
+        var registry = com.necro.raid.dens.common.registry.CustomRaidRegistries.RAID_REGISTRY;
+        var random = net.minecraft.util.RandomSource.create(42L);
+        boolean checked = false;
+        for (var tier : com.necro.raid.dens.common.data.raid.RaidTier.values()) {
+            var entries = registry.getBitSet(tier);
+            if (entries == null) continue;
+            var adventure = (java.util.BitSet) entries.clone();
+            adventure.and(registry.adventureBitSet());
+            var ordinary = (java.util.BitSet) entries.clone();
+            ordinary.andNot(registry.adventureBitSet());
+            if (adventure.isEmpty() || ordinary.isEmpty()) continue;
+            checked = true;
+            for (boolean wantAdventure : new boolean[]{false, true, false, true}) {
+                var chosen = registry.getRandomRaidBoss(random, helper.getLevel(), List.of(tier), List.of(), null, wantAdventure);
+                helper.assertTrue(chosen != null, "Expected a matching raid boss");
+                var index = registry.getIndex(chosen);
+                helper.assertTrue(index != null && registry.adventureBitSet().get(index) == wantAdventure,
+                    "Cached boss selection ignored the adventure filter");
+            }
+            break;
+        }
+        helper.assertTrue(checked, "Test data must contain both ordinary and adventure raids in one tier");
+        helper.succeed();
+    }
+
+    @GameTest
     public void raidCrystalRegistrationAndPlacement(GameTestHelper helper) {
         Identifier blockId = Identifier.fromNamespaceAndPath(MOD_ID, "raid_crystal_block");
         Identifier blockEntityId = Identifier.fromNamespaceAndPath(MOD_ID, "raid_crystal_block_entity");
 
-        helper.assertTrue(BuiltInRegistries.BLOCK.getOptional(blockId).orElse(null) == FabricBlocks.RAID_CRYSTAL_BLOCK,
+        helper.assertTrue(BuiltInRegistries.BLOCK.getOptional(blockId).orElse(null) == ModBlocks.RAID_CRYSTAL_BLOCK.value(),
             "Raid Crystal block must be registered under its stable id");
-        helper.assertTrue(BuiltInRegistries.BLOCK_ENTITY_TYPE.getOptional(blockEntityId).orElse(null) == FabricBlocks.RAID_CRYSTAL_BLOCK_ENTITY,
+        helper.assertTrue(BuiltInRegistries.BLOCK_ENTITY_TYPE.getOptional(blockEntityId).orElse(null) == ModBlocks.RAID_CRYSTAL_BLOCK_ENTITY.value(),
             "Raid Crystal block entity type must be registered under its stable id");
 
-        BlockState state = FabricBlocks.RAID_CRYSTAL_BLOCK.defaultBlockState()
+        BlockState state = ModBlocks.RAID_CRYSTAL_BLOCK.value().defaultBlockState()
             .setValue(RaidCrystalBlock.IS_NATURAL, false)
             .setValue(RaidCrystalBlock.CAN_RESET, false);
         helper.setBlock(0, 1, 0, state);
-        helper.assertBlockPresent(FabricBlocks.RAID_CRYSTAL_BLOCK, 0, 1, 0);
+        helper.assertBlockPresent(ModBlocks.RAID_CRYSTAL_BLOCK.value(), 0, 1, 0);
 
         BlockEntity blockEntity = helper.getLevel().getBlockEntity(helper.absolutePos(new BlockPos(0, 1, 0)));
         helper.assertTrue(blockEntity instanceof RaidCrystalBlockEntity,
             "Placing the ported Raid Crystal must create its registered block entity");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void wishingPieceRegistersTierRangeAndDenBudget(GameTestHelper helper) {
+        var stack = com.necro.raid.dens.common.items.ModItems.WISHING_PIECE.value().getDefaultInstance();
+        helper.assertTrue(stack.get(com.necro.raid.dens.common.components.ModComponents.MIN_TIER.value()) == com.necro.raid.dens.common.data.raid.RaidTier.TIER_ONE,
+            "Wishing Piece must default to the lowest raid tier");
+        helper.assertTrue(stack.get(com.necro.raid.dens.common.components.ModComponents.MAX_TIER.value()) == com.necro.raid.dens.common.data.raid.RaidTier.TIER_SEVEN,
+            "Wishing Piece must default to the highest raid tier");
+        var den = new RaidCrystalBlockEntity(ModBlocks.RAID_CRYSTAL_BLOCK_ENTITY.value(), BlockPos.ZERO, ModBlocks.RAID_CRYSTAL_BLOCK.value().defaultBlockState());
+        den.setWishesLeft(0);
+        helper.assertTrue(den.wishesLeft() == 0, "A den with an exhausted reroll budget must reject further rerolls");
+        den.setWishesLeft(1);
+        helper.assertTrue(den.wishesLeft() == 1, "The den reroll budget must be configurable per den");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void cancelledWishingPieceRerollDoesNotMutateDen(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        BlockState initialState = ModBlocks.RAID_CRYSTAL_BLOCK.value().defaultBlockState()
+            .setValue(RaidCrystalBlock.IS_NATURAL, false)
+            .setValue(RaidCrystalBlock.CAN_RESET, true);
+        level.setBlock(pos, initialState, 3);
+        var den = (RaidCrystalBlockEntity) level.getBlockEntity(pos);
+        den.setWishesLeft(1);
+        var boss = new com.necro.raid.dens.common.data.raid.RaidBoss();
+        boss.setId(Identifier.fromNamespaceAndPath(MOD_ID, "gametest_cancelled"));
+        boss.setReward(com.cobblemon.mod.common.api.pokemon.PokemonProperties.Companion.parse("pikachu"));
+        boss.setTier(com.necro.raid.dens.common.data.raid.RaidTier.TIER_ONE);
+        boss.setType(com.necro.raid.dens.common.data.raid.RaidType.ELECTRIC);
+        boss.applyDefaults();
+
+        java.util.function.Consumer<com.necro.raid.dens.common.events.SetRaidEvent> cancelSetRaid = event -> event.setRaid(null);
+        var subscription = com.necro.raid.dens.common.events.RaidEvents.SET_RAID.subscribe(
+            com.cobblemon.mod.common.api.Priority.HIGHEST, cancelSetRaid);
+        try {
+            helper.assertTrue(!den.tryGenerateRaidBoss(boss, level, pos, level.getBlockState(pos), true),
+                "Cancelled SetRaidEvent must report that the reroll did not apply");
+            helper.assertTrue(den.wishesLeft() == 1 && den.getRaidBossLocation() == null,
+                "Cancelled reroll must preserve the den budget and boss selection");
+            helper.assertTrue(level.getBlockState(pos).equals(initialState),
+                "Cancelled reroll must not activate or otherwise change the Raid Crystal");
+            helper.succeed();
+        } finally {
+            com.necro.raid.dens.common.events.RaidEvents.SET_RAID.unsubscribe(subscription);
+        }
+    }
+
+    @GameTest(maxTicks = 200)
+    public void wishingPieceConsumesOnceAndRejectsExhaustedDen(GameTestHelper helper) {
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        var level = helper.getLevel();
+        level.setBlock(pos, ModBlocks.RAID_CRYSTAL_BLOCK.value().defaultBlockState()
+            .setValue(RaidCrystalBlock.IS_NATURAL, false)
+            .setValue(RaidCrystalBlock.CAN_RESET, true), 3);
+        var den = (RaidCrystalBlockEntity) level.getBlockEntity(pos);
+        den.setWishesLeft(1);
+        var player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        var stack = new ItemStack(ModItems.WISHING_PIECE.value(), 2);
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false);
+        var context = new net.minecraft.world.item.context.UseOnContext(player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+        ModItems.WISHING_PIECE.value().useOn(context);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(den.wishesLeft() == 0, "Successful reroll must consume one den use");
+            helper.assertTrue(stack.getCount() == 1, "Successful reroll must consume one Wishing Piece");
+            ModItems.WISHING_PIECE.value().useOn(context);
+            helper.assertTrue(stack.getCount() == 1, "Exhausted den must not consume another Wishing Piece");
+        });
+    }
+
+    @GameTest
+    public void naturalBossGenerationRestoresWishingBudget(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        level.setBlock(pos, ModBlocks.RAID_CRYSTAL_BLOCK.value().defaultBlockState(), 3);
+        var den = (RaidCrystalBlockEntity) level.getBlockEntity(pos);
+        var boss = new com.necro.raid.dens.common.data.raid.RaidBoss();
+        boss.setId(Identifier.fromNamespaceAndPath(MOD_ID, "gametest_reset"));
+        boss.setReward(com.cobblemon.mod.common.api.pokemon.PokemonProperties.Companion.parse("pikachu"));
+        boss.setTier(com.necro.raid.dens.common.data.raid.RaidTier.TIER_ONE);
+        boss.setType(com.necro.raid.dens.common.data.raid.RaidType.ELECTRIC);
+        boss.applyDefaults();
+        den.setWishesLeft(0);
+        den.generateRaidBoss(boss, level, pos, level.getBlockState(pos), false);
+        helper.assertTrue(den.wishesLeft() == CobblemonRaidDens.CONFIG.wish_uses,
+            "Natural generation must restore the configured Wishing Piece budget");
+        helper.assertTrue(boss.getId().equals(den.getRaidBossLocation()), "Natural generation must store the new boss");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void raidInstanceUsesPreResolvedBossWhenRegistryCacheIsCold(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var boss = createDeterministicTestBoss("gametest_cold_cache");
+        var entity = boss.getBossEntity(level, null);
+        helper.assertTrue(((com.necro.raid.dens.common.util.IRaidAccessor) entity).crd_getRaidBoss() == null,
+            "Test setup must leave this boss absent from the registry cache");
+
+        var session = new com.necro.raid.dens.common.raids.RaidSession(
+            null, UUID.randomUUID(), boss, net.minecraft.world.phys.Vec3.ZERO, level);
+        var raid = new com.necro.raid.dens.common.raids.RaidInstance(session, entity, false, true, boss);
+        helper.assertTrue(raid.boss() == boss,
+            "RaidInstance must use the boss already resolved asynchronously instead of requiring a synchronous cache lookup");
         helper.succeed();
     }
 
@@ -153,7 +288,7 @@ public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
         shard.set(ModComponents.RAID_ENERGY.value(), requiredEnergy);
 
         ItemStack result = RaidShardItem.createConversionResult(shard);
-        helper.assertTrue(result.is(FabricBlocks.RAID_CRYSTAL_BLOCK.asItem()),
+        helper.assertTrue(result.is(ModBlocks.RAID_CRYSTAL_BLOCK.value().asItem()),
             "A fully charged shard must turn into a Raid Crystal");
         helper.succeed();
     }
@@ -196,6 +331,418 @@ public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
         } finally {
             RaidHelper.INSTANCE = previous;
         }
+    }
+
+    @GameTest
+    public void showdownLoaderRecoversCorruptedSimIndexAndSupportsModCombinations(GameTestHelper helper) throws Exception {
+        java.nio.file.Path tempRoot = java.nio.file.Files.createTempDirectory("raiddens-showdown-loader-test-");
+        try {
+            // 1. Existing installation with overwritten sim/index.js and custom file to preserve
+            java.nio.file.Path existingShowdown = tempRoot.resolve("existing");
+            java.nio.file.Path existingSim = existingShowdown.resolve("sim");
+            java.nio.file.Files.createDirectories(existingSim);
+            java.nio.file.Path preservedFile = existingShowdown.resolve("custom-adaptation.txt");
+            java.nio.file.Files.writeString(preservedFile, "keep-me");
+            String legacyIndexResource = "assets/asymmetricbattles/showdown/legacy-misplaced-index.js";
+            byte[] legacyMisplacedIndex;
+            try (var input = com.necro.asymmetric.battles.common.showdown.ShowdownLoader.class
+                    .getClassLoader().getResourceAsStream(legacyIndexResource)) {
+                helper.assertTrue(input != null, "Asymmetric Battles legacy index snapshot is missing from the runtime jar");
+                legacyMisplacedIndex = input.readAllBytes();
+            }
+            java.nio.file.Files.write(existingSim.resolve("index.js"), legacyMisplacedIndex);
+
+            var standaloneLoader = new com.necro.asymmetric.battles.common.showdown.ShowdownLoader() {
+                @Override protected boolean isMegaShowdownLoaded() { return false; }
+                @Override protected boolean isGenesisFormsLoaded() { return false; }
+            };
+            standaloneLoader.load(existingShowdown);
+
+            helper.assertTrue(java.nio.file.Files.exists(preservedFile)
+                && "keep-me".equals(java.nio.file.Files.readString(preservedFile)),
+                "Recovering showdown/sim/index.js must not delete existing files in showdown/");
+            java.nio.file.Path backupFile = existingSim.resolve("index.js.asymmetric-backup");
+            helper.assertTrue(java.nio.file.Files.exists(backupFile)
+                && java.util.Arrays.equals(legacyMisplacedIndex, java.nio.file.Files.readAllBytes(backupFile)),
+                "Recognized legacy sim/index.js must be backed up byte-for-byte before recovery");
+            String restoredSimIndex = java.nio.file.Files.readString(existingSim.resolve("index.js"));
+            helper.assertTrue(restoredSimIndex.contains("sim_exports") && !restoredSimIndex.contains("function receiveConditionData"),
+                "Overwritten showdown/sim/index.js must be restored from Cobblemon archive");
+            standaloneLoader.load(existingShowdown);
+            helper.assertTrue(java.util.Arrays.equals(legacyMisplacedIndex, java.nio.file.Files.readAllBytes(backupFile)),
+                "Repeated recovery must not overwrite the preserved original backup");
+
+            // Unknown user or third-party content must survive unchanged.
+            java.nio.file.Path unknownShowdown = tempRoot.resolve("unknown");
+            java.nio.file.Path unknownSim = unknownShowdown.resolve("sim");
+            java.nio.file.Files.createDirectories(unknownSim);
+            String unknownSimIndex = "// user-owned showdown sim index\nmodule.exports = { custom: true };\n";
+            java.nio.file.Files.writeString(unknownSim.resolve("index.js"), unknownSimIndex);
+            standaloneLoader.load(unknownShowdown);
+            helper.assertTrue(unknownSimIndex.equals(java.nio.file.Files.readString(unknownSim.resolve("index.js")))
+                && !java.nio.file.Files.exists(unknownSim.resolve("index.js.asymmetric-backup")),
+                "Unrecognized showdown/sim/index.js must remain untouched and must not be backed up as a legacy file");
+
+            // The normal Cobblemon simulator file is recognized as stock, so startup should not warn about it.
+            java.nio.file.Path stockShowdown = tempRoot.resolve("stock");
+            java.nio.file.Path stockSim = stockShowdown.resolve("sim");
+            java.nio.file.Files.createDirectories(stockSim);
+            byte[] stockSimIndex = null;
+            try (var zipStream = com.necro.asymmetric.battles.common.showdown.ShowdownLoader.class
+                    .getClassLoader().getResourceAsStream("data/cobblemon/showdown.zip")) {
+                helper.assertTrue(zipStream != null, "Cobblemon Showdown archive is missing from the test runtime");
+                try (var zip = new java.util.zip.ZipInputStream(zipStream)) {
+                    java.util.zip.ZipEntry entry;
+                    while ((entry = zip.getNextEntry()) != null) {
+                        if ("sim/index.js".equals(entry.getName())) {
+                            stockSimIndex = zip.readAllBytes();
+                            break;
+                        }
+                    }
+                }
+            }
+            helper.assertTrue(stockSimIndex != null, "Cobblemon Showdown archive does not contain sim/index.js");
+            java.nio.file.Files.write(stockSim.resolve("index.js"), stockSimIndex);
+            standaloneLoader.load(stockShowdown);
+            helper.assertTrue(java.util.Arrays.equals(stockSimIndex, java.nio.file.Files.readAllBytes(stockSim.resolve("index.js")))
+                && !java.nio.file.Files.exists(stockSim.resolve("index.js.asymmetric-backup")),
+                "A stock Cobblemon sim/index.js must remain unchanged and must not be treated as a recovery case");
+            String rootIndex = java.nio.file.Files.readString(existingShowdown.resolve("index.js"));
+            helper.assertTrue(rootIndex.contains("function receiveConditionData") && rootIndex.contains("conditionCache.delete"),
+                "Standalone Asymmetric Battles must write receiveConditionData with cache invalidation to showdown/index.js");
+
+            // 2. Fresh installation with Genesis Forms enabled
+            java.nio.file.Path genesisShowdown = tempRoot.resolve("genesis");
+            var genesisLoader = new com.necro.asymmetric.battles.common.showdown.ShowdownLoader() {
+                @Override protected boolean isMegaShowdownLoaded() { return false; }
+                @Override protected boolean isGenesisFormsLoaded() { return true; }
+            };
+            genesisLoader.load(genesisShowdown);
+            String genesisIndex = java.nio.file.Files.readString(genesisShowdown.resolve("index.js"));
+            helper.assertTrue(genesisIndex.contains("GenesisForms Note") && genesisIndex.contains("function receiveConditionData")
+                && genesisIndex.contains("conditionCache.delete"),
+                "Genesis Forms mode must install genesisforms/index.js into showdown/index.js with conditionCache invalidation");
+
+            // 3. Installation with Mega Showdown enabled (preserves MSD root index.js, installs MSD sim files)
+            java.nio.file.Path msdShowdown = tempRoot.resolve("msd");
+            java.nio.file.Files.createDirectories(msdShowdown);
+            java.nio.file.Files.writeString(
+                msdShowdown.resolve("index.js"),
+                "// MSD_INDEX_MARKER\nfunction receiveCustomGmaxMove() {}\nfunction receiveConditionData(conditionId, conditionData) {\n  conditions.Conditions[conditionId] = eval(`(${conditionData})`);\n}\n"
+            );
+            var msdLoader = new com.necro.asymmetric.battles.common.showdown.ShowdownLoader() {
+                @Override protected boolean isMegaShowdownLoaded() { return true; }
+                @Override protected boolean isGenesisFormsLoaded() { return false; }
+            };
+            msdLoader.load(msdShowdown);
+            String msdIndex = java.nio.file.Files.readString(msdShowdown.resolve("index.js"));
+            helper.assertTrue(msdIndex.contains("MSD_INDEX_MARKER") && msdIndex.contains("conditionCache.delete"),
+                "Mega Showdown mode must preserve Mega Showdown's showdown/index.js and ensure conditionCache invalidation");
+            helper.assertTrue(java.nio.file.Files.exists(msdShowdown.resolve("sim/battle.js")),
+                "Mega Showdown mode must install compat sim/battle.js");
+
+            helper.succeed();
+        } finally {
+            try (var stream = java.nio.file.Files.walk(tempRoot)) {
+                stream.sorted(java.util.Comparator.reverseOrder()).forEach(p -> {
+                    try { java.nio.file.Files.deleteIfExists(p); } catch (Exception ignored) {}
+                });
+            }
+        }
+    }
+
+    @GameTest(maxTicks = 20000)
+    public void raidBattleExecutesShowdownScriptsSharedDamageShieldReloadAndCleanup(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var server = level.getServer();
+        var player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        var playerPos = net.minecraft.world.phys.Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1, 2, 1)));
+        player.setPos(playerPos.x, playerPos.y, playerPos.z);
+
+        var party = com.cobblemon.mod.common.util.PlayerExtensionsKt.party(player);
+        party.clearParty();
+        var lead = com.cobblemon.mod.common.api.pokemon.PokemonProperties.Companion.parse(
+            "pikachu level=100 hp_iv=31 attack_iv=31 defence_iv=31 special_attack_iv=31 special_defence_iv=31 speed_iv=31"
+        ).create();
+        lead.getMoveSet().clear();
+        lead.getMoveSet().setMove(0, com.cobblemon.mod.common.api.moves.Moves.INSTANCE.getByNameOrDummy("swift").create());
+        lead.heal();
+        party.add(lead);
+
+        java.util.concurrent.atomic.AtomicReference<Throwable> asyncError = new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.atomic.AtomicInteger step = new java.util.concurrent.atomic.AtomicInteger(0);
+        java.util.concurrent.atomic.AtomicReference<Float> damage1Ref = new java.util.concurrent.atomic.AtomicReference<>(0f);
+        java.util.concurrent.atomic.AtomicReference<Float> damage2Ref = new java.util.concurrent.atomic.AtomicReference<>(0f);
+        java.util.concurrent.atomic.AtomicReference< com.necro.raid.dens.common.raids.RaidSession > session1Ref = new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.atomic.AtomicReference< com.necro.raid.dens.common.raids.RaidSession > session2Ref = new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.atomic.AtomicReference< com.cobblemon.mod.common.api.battles.model.PokemonBattle > battle1Ref = new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.atomic.AtomicReference< com.cobblemon.mod.common.api.battles.model.PokemonBattle > battle2Ref = new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.atomic.AtomicBoolean action1Sent = new java.util.concurrent.atomic.AtomicBoolean(false);
+        java.util.concurrent.atomic.AtomicBoolean action2Sent = new java.util.concurrent.atomic.AtomicBoolean(false);
+
+        // Verify all 4 conditions exist in Showdown before starting Battle 1
+        com.cobblemon.mod.common.Cobblemon.INSTANCE.getShowdownThread().queue(service -> {
+            try {
+                var graal = (com.cobblemon.mod.common.battles.runner.graal.GraalShowdownService) service;
+                var check = graal.getContext().eval("js", """
+                    (() => {
+                        const dex = Dex.mod('cobblemon');
+                        return ['raidboss', 'shield', 'cheerattack', 'cheerdefense']
+                            .every(id => dex.conditions.get(id).exists === true);
+                    })()
+                    """);
+                if (!check.asBoolean()) {
+                    asyncError.set(new AssertionError("The 4 raid status scripts were not loaded into Showdown Dex"));
+                } else {
+                    step.set(1);
+                }
+            } catch (Throwable t) {
+                asyncError.set(t);
+            }
+            return kotlin.Unit.INSTANCE;
+        });
+
+        helper.succeedWhen(() -> {
+            if (asyncError.get() != null) {
+                throw new AssertionError("Async Showdown verification failed", asyncError.get());
+            }
+
+            int currentStep = step.get();
+            helper.assertTrue(currentStep >= 1, "Waiting for initial Showdown script verification");
+
+            if (currentStep == 1) {
+                // Start Raid Session 1 & Battle 1
+                var boss = createDeterministicTestBoss("gametest_raid_boss_1");
+                UUID raidId1 = UUID.randomUUID();
+                var spawnPos = player.position().add(2.0, 0.0, 0.0);
+                var session1 = new com.necro.raid.dens.common.raids.RaidSession(player.getUUID(), raidId1, boss, spawnPos, level);
+                RaidHelper.ACTIVE_RAIDS.put(raidId1, session1);
+                session1.addPlayer(player);
+
+                var bossEntity1 = boss.getBossEntity(level, session1.raidSync());
+                bossEntity1.getPokemon().getMoveSet().clear();
+                bossEntity1.getPokemon().getMoveSet().setMove(0, com.cobblemon.mod.common.api.moves.Moves.INSTANCE.getByNameOrDummy("splash").create());
+                ((com.necro.raid.dens.common.util.IRaidAccessor) bossEntity1).crd_setRaidId(raidId1);
+                bossEntity1.snapTo(spawnPos);
+                level.addFreshEntity(bossEntity1);
+
+                var active1 = new com.necro.raid.dens.common.raids.RaidInstance(session1, bossEntity1, true, true);
+                session1.setActiveRaid(active1);
+                active1.addPlayer(player);
+
+                var startResult = com.necro.raid.dens.common.raids.RaidBuilder.build(player, bossEntity1, lead.getUuid(), boss, boss);
+                if (!(startResult instanceof com.cobblemon.mod.common.battles.SuccessfulBattleStart success)) {
+                    throw new AssertionError("Failed to start Raid Battle 1: " + startResult);
+                }
+                var battle1 = success.getBattle();
+                active1.addBattle(player, battle1);
+                new com.necro.raid.dens.common.showdown.events.ShowdownEvents.ShieldAddShowdownEvent().send(battle1);
+                new com.necro.raid.dens.common.showdown.events.ShowdownEvents.CheerAttackShowdownEvent("gametest").send(battle1);
+
+                session1Ref.set(session1);
+                battle1Ref.set(battle1);
+                step.set(2);
+                helper.assertTrue(false, "Waiting for Battle 1 turn");
+            }
+
+            if (currentStep == 2) {
+                var session1 = session1Ref.get();
+                var active1 = session1.getActive();
+                var battle1 = battle1Ref.get();
+                session1.tick();
+
+                var playerActor = battle1.getSide1().getActors()[0];
+                if (!action1Sent.get() && playerActor.getMustChoose() && playerActor.getRequest() != null
+                    && battle1.getDispatchResult().canProceed() && battle1.getDispatches().isEmpty()) {
+                    playerActor.setActionResponses(List.of(new com.cobblemon.mod.common.battles.MoveActionResponse("swift", null, null)));
+                    battle1.checkForInputDispatch();
+                    action1Sent.set(true);
+                }
+
+                float dmg1 = active1.getMaxHealth() - active1.getCurrentHealth();
+                var target1 = battle1.getSide2().getActivePokemon().getFirst().getBattlePokemon();
+                helper.assertTrue(dmg1 > 0f,
+                    "Waiting for -raiddamage in Battle 1 (started=" + battle1.getStarted()
+                        + ", ended=" + battle1.getEnded()
+                        + ", raidActive=" + (session1.getActive() == active1)
+                        + ", battleSession=" + (((com.necro.raid.dens.common.util.IRaidBattle) battle1).crd_getRaidSession() == session1)
+                        + ", target=" + (target1 == null ? "null" : target1.getName().getString())
+                        + ", targetEntity=" + (target1 == null ? "null" : target1.getEntity())
+                        + ", targetIsRaidBoss=" + (target1 != null && target1.getEntity() != null
+                            && ((com.necro.raid.dens.common.util.IRaidAccessor) target1.getEntity()).crd_isRaidBoss())
+                        + ", mustChoose=" + playerActor.getMustChoose()
+                        + ", request=" + playerActor.getRequest()
+                        + ", responseSent=" + action1Sent.get()
+                        + ", dispatches=" + battle1.getDispatches().size()
+                        + ", dispatchReady=" + battle1.getDispatchResult().canProceed()
+                        + ", dispatchResult=" + battle1.getDispatchResult().getClass().getName()
+                        + ", messages=" + battle1.getShowdownMessages().stream().skip(Math.max(0, battle1.getShowdownMessages().size() - 12)).toList() + ")");
+
+                // Verify shield.js onStart emitted |-status|...|shield and raidboss.js protected vanilla HP
+                var bossBattlePokemon = battle1.getSide2().getActivePokemon().getFirst().getBattlePokemon();
+                helper.assertTrue(bossBattlePokemon != null && bossBattlePokemon.getEffectedPokemon().getCurrentHealth() > 0,
+                    "raidboss.js must intercept damage so boss does not faint in Showdown before shared HP reaches 0");
+                helper.assertTrue(battle1.getShowdownMessages().stream().anyMatch(m -> m.contains("|-status|") && m.contains("|shield")),
+                    "shield.js onStart must emit |-status|...|shield in Showdown");
+
+                damage1Ref.set(dmg1);
+
+                // Finish Raid 1 by reducing remaining shared health to 0 and completing session
+                active1.syncHealth(player, battle1, active1.getCurrentHealth());
+                session1.stopRaid(true);
+                step.set(3);
+                helper.assertTrue(false, "Waiting for Raid 1 cleanup");
+            }
+
+            if (currentStep == 3) {
+                var session1 = session1Ref.get();
+                session1.tick();
+                helper.assertTrue(session1.isFinished() && !RaidHelper.ACTIVE_RAIDS.containsKey(session1.getRaid()) && battle1Ref.get().getEnded(),
+                    "Waiting for Raid 1 session & battle to finish and clean up");
+                helper.assertTrue(session1.getRaidState() == RaidState.SUCCESS, "Defeating raid boss must mark session as SUCCESS");
+
+                // Step 3 -> 4: Reload cheerattack (which is now cached in conditionCache from Battle 1!) with a 4.0x multiplier
+                step.set(4);
+                com.cobblemon.mod.common.Cobblemon.INSTANCE.getShowdownThread().queue(service -> {
+                    try {
+                        var graal = (com.cobblemon.mod.common.battles.runner.graal.GraalShowdownService) service;
+                        boolean wasCached = graal.getContext().eval("js", "Dex.mod('cobblemon').conditions.conditionCache.has('cheerattack')").asBoolean();
+                        if (!wasCached) {
+                            asyncError.set(new AssertionError("Expected cheerattack to be cached in conditionCache after Battle 1"));
+                            return kotlin.Unit.INSTANCE;
+                        }
+                        var receiver = graal.getContext().getBindings("js").getMember("receiveConditionData");
+                        receiver.execute("cheerattack", """
+                            {
+                                name: 'cheerattack',
+                                onModifyAtkPriority: 1,
+                                onModifyAtk(atk) { return this.chainModify(4.0); },
+                                onModifySpAPriority: 1,
+                                onModifySpA(spa) { return this.chainModify(4.0); }
+                            }
+                            """);
+                        boolean stillCached = graal.getContext().eval("js", "Dex.mod('cobblemon').conditions.conditionCache.has('cheerattack')").asBoolean();
+                        if (stillCached) {
+                            asyncError.set(new AssertionError("receiveConditionData did not invalidate conditionCache for cheerattack"));
+                            return kotlin.Unit.INSTANCE;
+                        }
+                        step.set(5);
+                    } catch (Throwable t) {
+                        asyncError.set(t);
+                    }
+                    return kotlin.Unit.INSTANCE;
+                });
+                helper.assertTrue(false, "Waiting for Showdown condition reload");
+            }
+
+            if (currentStep == 4) {
+                helper.assertTrue(false, "Waiting for Showdown thread reload");
+            }
+
+            if (currentStep == 5) {
+                // Start Raid Session 2 & Battle 2 with identical Pokémon & Boss to verify reloaded 4.0x cheerattack
+                lead.heal();
+                var boss2 = createDeterministicTestBoss("gametest_raid_boss_2");
+                UUID raidId2 = UUID.randomUUID();
+                var spawnPos2 = player.position().add(2.0, 0.0, 0.0);
+                var session2 = new com.necro.raid.dens.common.raids.RaidSession(player.getUUID(), raidId2, boss2, spawnPos2, level);
+                RaidHelper.ACTIVE_RAIDS.put(raidId2, session2);
+                session2.addPlayer(player);
+
+                var bossEntity2 = boss2.getBossEntity(level, session2.raidSync());
+                bossEntity2.getPokemon().getMoveSet().clear();
+                bossEntity2.getPokemon().getMoveSet().setMove(0, com.cobblemon.mod.common.api.moves.Moves.INSTANCE.getByNameOrDummy("splash").create());
+                ((com.necro.raid.dens.common.util.IRaidAccessor) bossEntity2).crd_setRaidId(raidId2);
+                bossEntity2.snapTo(spawnPos2);
+                level.addFreshEntity(bossEntity2);
+
+                var active2 = new com.necro.raid.dens.common.raids.RaidInstance(session2, bossEntity2, true, true);
+                session2.setActiveRaid(active2);
+                active2.addPlayer(player);
+
+                var startResult2 = com.necro.raid.dens.common.raids.RaidBuilder.build(player, bossEntity2, lead.getUuid(), boss2, boss2);
+                if (!(startResult2 instanceof com.cobblemon.mod.common.battles.SuccessfulBattleStart success2)) {
+                    throw new AssertionError("Failed to start Raid Battle 2: " + startResult2);
+                }
+                var battle2 = success2.getBattle();
+                active2.addBattle(player, battle2);
+                new com.necro.raid.dens.common.showdown.events.ShowdownEvents.ShieldAddShowdownEvent().send(battle2);
+                new com.necro.raid.dens.common.showdown.events.ShowdownEvents.CheerAttackShowdownEvent("gametest").send(battle2);
+
+                session2Ref.set(session2);
+                battle2Ref.set(battle2);
+                step.set(6);
+                helper.assertTrue(false, "Waiting for Battle 2 turn");
+            }
+
+            if (currentStep == 6) {
+                var session2 = session2Ref.get();
+                var active2 = session2.getActive();
+                var battle2 = battle2Ref.get();
+                session2.tick();
+
+                var playerActor = battle2.getSide1().getActors()[0];
+                if (!action2Sent.get() && playerActor.getMustChoose() && playerActor.getRequest() != null
+                    && battle2.getDispatchResult().canProceed() && battle2.getDispatches().isEmpty()) {
+                    playerActor.setActionResponses(List.of(new com.cobblemon.mod.common.battles.MoveActionResponse("swift", null, null)));
+                    battle2.checkForInputDispatch();
+                    action2Sent.set(true);
+                }
+
+                float dmg2 = active2.getMaxHealth() - active2.getCurrentHealth();
+                var target2 = battle2.getSide2().getActivePokemon().getFirst().getBattlePokemon();
+                helper.assertTrue(dmg2 > 0f,
+                    "Waiting for -raiddamage in Battle 2 (started=" + battle2.getStarted()
+                        + ", ended=" + battle2.getEnded()
+                        + ", raidActive=" + (session2.getActive() == active2)
+                        + ", battleSession=" + (((com.necro.raid.dens.common.util.IRaidBattle) battle2).crd_getRaidSession() == session2)
+                        + ", target=" + (target2 == null ? "null" : target2.getName().getString())
+                        + ", targetEntity=" + (target2 == null ? "null" : target2.getEntity())
+                        + ", targetIsRaidBoss=" + (target2 != null && target2.getEntity() != null
+                            && ((com.necro.raid.dens.common.util.IRaidAccessor) target2.getEntity()).crd_isRaidBoss())
+                        + ", health=" + active2.getCurrentHealth() + "/" + active2.getMaxHealth()
+                        + ", mustChoose=" + playerActor.getMustChoose()
+                        + ", request=" + playerActor.getRequest()
+                        + ", responseSent=" + action2Sent.get()
+                        + ", dispatches=" + battle2.getDispatches().size()
+                        + ", dispatchReady=" + battle2.getDispatchResult().canProceed()
+                        + ", dispatchResult=" + battle2.getDispatchResult().getClass().getName()
+                        + ", messages=" + battle2.getShowdownMessages().stream().skip(Math.max(0, battle2.getShowdownMessages().size() - 8)).toList() + ")");
+                damage2Ref.set(dmg2);
+                active2.syncHealth(player, battle2, active2.getCurrentHealth());
+                session2.stopRaid(true);
+                step.set(7);
+                helper.assertTrue(false, "Waiting for Raid 2 cleanup");
+            }
+
+            if (currentStep == 7) {
+                var session2 = session2Ref.get();
+                session2.tick();
+                helper.assertTrue(session2.isFinished() && !RaidHelper.ACTIVE_RAIDS.containsKey(session2.getRaid()) && battle2Ref.get().getEnded(),
+                    "Waiting for Raid 2 cleanup");
+                // Restore canonical datapack status scripts via StatusEffectsReloadListener
+                new com.necro.raid.dens.fabric.events.reloader.StatusEffectsReloadListener().onResourceManagerReload(server.getResourceManager());
+                float dmg1 = damage1Ref.get();
+                float dmg2 = damage2Ref.get();
+                helper.assertTrue(dmg2 > dmg1 * 1.8f,
+                    "Reloaded cheerattack (4.0x vs 1.5x) must significantly increase raid damage in subsequent battle (dmg1=" + dmg1 + ", dmg2=" + dmg2 + ")");
+            }
+        });
+    }
+
+    private static com.necro.raid.dens.common.data.raid.RaidBoss createDeterministicTestBoss(String name) {
+        var boss = new com.necro.raid.dens.common.data.raid.RaidBoss();
+        boss.setId(Identifier.fromNamespaceAndPath(MOD_ID, name));
+        var props = com.cobblemon.mod.common.api.pokemon.PokemonProperties.Companion.parse("snorlax level=50");
+        boss.setBoss(props);
+        boss.setReward(props);
+        boss.setTier(com.necro.raid.dens.common.data.raid.RaidTier.TIER_THREE);
+        boss.setType(com.necro.raid.dens.common.data.raid.RaidType.NORMAL);
+        boss.setBattleFormat(com.necro.raid.dens.common.data.raid.RaidBattleFormat.SINGLES);
+        boss.setHealthMulti(10);
+        boss.applyDefaults();
+        return boss;
     }
 
     @Override

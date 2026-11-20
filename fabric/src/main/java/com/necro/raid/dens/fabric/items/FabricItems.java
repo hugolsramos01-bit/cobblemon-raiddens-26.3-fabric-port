@@ -6,6 +6,7 @@ import com.necro.raid.dens.common.items.item.CatchingCharmItem;
 import com.necro.raid.dens.common.items.item.CheerItem;
 import com.necro.raid.dens.common.items.item.RaidPouchItem;
 import com.necro.raid.dens.common.items.item.RaidShardItem;
+import com.necro.raid.dens.common.items.item.WishingPieceItem;
 import com.necro.raid.dens.common.showdown.bagitems.CheerBagItem;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -23,6 +24,8 @@ public class FabricItems {
         ModItems.HEAL_CHEER = registerItem("cheer_heal", new CheerItem(CheerBagItem.CheerType.HEAL, itemProperties("cheer_heal")));
         ModItems.RAID_SHARD = registerItem("raid_shard", new RaidShardItem(itemProperties("raid_shard")));
         ModItems.CATCHING_CHARM = registerItem("catching_charm", new CatchingCharmItem(itemProperties("catching_charm")));
+        ModItems.RAIDITE = registerItem("raidite", new Item(itemProperties("raidite")));
+        ModItems.WISHING_PIECE = registerItem("wishing_piece", new WishingPieceItem(itemProperties("wishing_piece")));
     }
 
     private static Item.Properties itemProperties(String name) {

@@ -1,13 +1,15 @@
 package com.necro.raid.dens.common.items.item;
 
 import com.cobblemon.mod.common.api.battles.model.PokemonBattle;
+import com.cobblemon.mod.common.api.battles.model.actor.BattleActor;
 import com.cobblemon.mod.common.battles.BattleRegistry;
 import com.cobblemon.mod.common.battles.pokemon.BattlePokemon;
 import com.cobblemon.mod.common.item.battle.BagItem;
 import com.cobblemon.mod.common.item.battle.SimpleBagItemLike;
 import com.cobblemon.mod.common.util.LocalizationUtilsKt;
-import com.necro.raid.dens.common.raids.helpers.RaidHelper;
 import com.necro.raid.dens.common.raids.RaidInstance;
+import com.necro.raid.dens.common.raids.RaidSession;
+import com.necro.raid.dens.common.raids.helpers.RaidHelper;
 import com.necro.raid.dens.common.showdown.bagitems.CheerBagItem;
 import com.necro.raid.dens.common.util.ComponentUtils;
 import com.necro.raid.dens.common.util.IRaidAccessor;
@@ -76,8 +78,9 @@ public class CheerItem extends Item implements SimpleBagItemLike {
 
         UUID raidId = ((IRaidAccessor) raidPokemon.getEntity()).crd_getRaidId();
         String data = player.getName().getString();
-        RaidInstance raid = RaidHelper.ACTIVE_RAIDS.get(raidId);
-        if (!raid.runCheer(player, battle, (CheerBagItem) this.getBagItem(), data)) {
+        RaidSession session = RaidHelper.ACTIVE_RAIDS.get(raidId);
+        RaidInstance raid = session == null ? null : session.getActive();
+        if (raid == null || !raid.runCheer(player, battle, (CheerBagItem) this.getBagItem(), data)) {
             player.sendOverlayMessage(ComponentUtils.getErrorMessage("battle.cobblemonraiddens.cheer.cannot"));
             return false;
         }
@@ -95,7 +98,9 @@ public class CheerItem extends Item implements SimpleBagItemLike {
     public InteractionResult cheer(ServerPlayer player, ItemStack itemStack) {
         PokemonBattle battle = BattleRegistry.getBattleByParticipatingPlayer(player);
         if (battle == null) return InteractionResult.FAIL;
-        BattlePokemon battlePokemon = battle.getSide1().getActivePokemon().getFirst().getBattlePokemon();
+        BattleActor actor = battle.getActor(player);
+        if (actor == null) return InteractionResult.FAIL;
+        BattlePokemon battlePokemon = actor.getActivePokemon().getFirst().getBattlePokemon();
         BattlePokemon raidPokemon = battle.getSide2().getActivePokemon().getFirst().getBattlePokemon();
         if (battlePokemon == null || raidPokemon == null) return InteractionResult.FAIL;
         else if (raidPokemon.getEntity() == null || !((IRaidAccessor) raidPokemon.getEntity()).crd_isRaidBoss()) {

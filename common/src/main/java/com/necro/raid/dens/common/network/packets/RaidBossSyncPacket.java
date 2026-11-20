@@ -45,6 +45,7 @@ public record RaidBossSyncPacket(Collection<RaidBoss> registry) implements Custo
         buf.writeFloat(boss.getShinyRate());
         buf.writeInt(boss.getMaxCatches());
         buf.writeFloat(boss.getCatchRate());
+        buf.writeBoolean(boss.isAdventure());
 
         buf.writeIdentifier(boss.getDisplaySpeciesIdentifier());
         PacketBufferUtils.writeCollection(buf, boss.getDisplayAspects(), FriendlyByteBuf::writeUtf);
@@ -59,6 +60,7 @@ public record RaidBossSyncPacket(Collection<RaidBoss> registry) implements Custo
         boss.setShinyRate(buf.readFloat());
         boss.setMaxCatches(buf.readInt());
         boss.setCatchRate(buf.readFloat());
+        boss.setIsAdventure(buf.readBoolean());
 
         boss.setDisplaySpecies(buf.readIdentifier());
         boss.setDisplayAspects(PacketBufferUtils.readCollection(buf, HashSet::new, FriendlyByteBuf::readUtf));

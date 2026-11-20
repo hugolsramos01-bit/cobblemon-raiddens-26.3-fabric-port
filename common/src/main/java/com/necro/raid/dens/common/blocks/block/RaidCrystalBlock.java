@@ -1,25 +1,30 @@
 package com.necro.raid.dens.common.blocks.block;
 
+import com.mojang.serialization.MapCodec;
 import com.necro.raid.dens.common.CobblemonRaidDens;
+import com.necro.raid.dens.common.blocks.ModBlocks;
 import com.necro.raid.dens.common.blocks.entity.RaidCrystalBlockEntity;
 import com.necro.raid.dens.common.data.dimension.RaidRegion;
 import com.necro.raid.dens.common.data.raid.*;
+import com.necro.raid.dens.common.dimensions.ModDimensions;
 import com.necro.raid.dens.common.events.RaidEvents;
 import com.necro.raid.dens.common.events.RaidJoinEvent;
 import com.necro.raid.dens.common.network.RaidDenNetworkMessages;
 import com.necro.raid.dens.common.raids.RaidInstance;
+import com.necro.raid.dens.common.raids.RaidSession;
 import com.necro.raid.dens.common.raids.helpers.RaidHelper;
 import com.necro.raid.dens.common.raids.helpers.RaidJoinHelper;
 import com.necro.raid.dens.common.raids.helpers.RaidRegionHelper;
-import com.necro.raid.dens.common.registry.RaidDenRegistry;
-import com.necro.raid.dens.common.registry.RaidRegistry;
+import com.necro.raid.dens.common.registry.CustomRaidRegistries;
 import com.necro.raid.dens.common.util.ComponentUtils;
 import com.necro.raid.dens.common.util.RaidUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -27,6 +32,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.TypedEntityData;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -36,6 +42,8 @@ import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
@@ -52,13 +60,15 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public abstract class RaidCrystalBlock extends BaseEntityBlock {
+public class RaidCrystalBlock extends BaseEntityBlock {
+
     public static final EnumProperty<RaidType> RAID_TYPE = EnumProperty.create("raid_type", RaidType.class);
     public static final EnumProperty<RaidTier> RAID_TIER = EnumProperty.create("raid_tier", RaidTier.class);
     public static final BooleanProperty ACTIVE = BooleanProperty.create("is_active");
     public static final BooleanProperty CAN_RESET = BooleanProperty.create("can_reset");
     public static final EnumProperty<RaidCycleMode> CYCLE_MODE = EnumProperty.create("cycle_mode", RaidCycleMode.class);
     public static final BooleanProperty IS_NATURAL = BooleanProperty.create("is_natural");
+    public static final BooleanProperty IS_ADVENTURE = BooleanProperty.create("is_adventure");
 
     private static final VoxelShape SHAPE = Shapes.box(0, 0, 0, 1, 0.9375, 1);
 
@@ -71,6 +81,20 @@ public abstract class RaidCrystalBlock extends BaseEntityBlock {
             .setValue(CAN_RESET, true)
             .setValue(CYCLE_MODE, RaidCycleMode.CONFIG)
             .setValue(IS_NATURAL, true)
+            .setValue(IS_ADVENTURE, false)
+        );
+    }
+
+
+    @Override
+    public BlockEntity newBlockEntity(@NotNull BlockPos blockPos, @NotNull BlockState blockState) {
+        return new RaidCrystalBlockEntity(ModBlocks.RAID_CRYSTAL_BLOCK_ENTITY.value(), blockPos, blockState);
+    }
+
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(@NotNull Level level, @NotNull BlockState blockState, @NotNull BlockEntityType<T> blockEntityType) {
+        return createTickerHelper(blockEntityType, ModBlocks.RAID_CRYSTAL_BLOCK_ENTITY.value(),
+            (level2, blockPos, blockState2, blockEntity) -> blockEntity.tick(level2, blockPos, blockState2)
         );
     }
 
@@ -128,11 +152,15 @@ public abstract class RaidCrystalBlock extends BaseEntityBlock {
             player.sendOverlayMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.raid.lobby_is_full"));
             return false;
         }
+        else if (blockEntity.hasStartedAdventure()) {
+            player.sendOverlayMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.raid.adventure_started"));
+            return false;
+        }
         return this.requestJoinRaid(player, blockEntity, key);
     }
 
     private boolean requestJoinRaid(Player player, RaidCrystalBlockEntity blockEntity, @Nullable ItemStack key) {
-        RaidInstance raid = RaidHelper.ACTIVE_RAIDS.get(blockEntity.getUuid());
+        RaidSession raid = RaidHelper.ACTIVE_RAIDS.get(blockEntity.getUuid());
         if (raid == null) return false;
         MinecraftServer server = player.level().getServer();
         if (server == null) return false;
@@ -154,10 +182,11 @@ public abstract class RaidCrystalBlock extends BaseEntityBlock {
         RandomSource random = player.level().getRandom();
         Identifier structure = blockEntity.getRaidBoss().getRandomDen(random);
         RaidRegion region = RaidRegionHelper.createRegion(blockEntity.getUuid(), structure, random);
-        if (region == null || !blockEntity.spawnRaidBoss(player.getUUID(), RaidDenRegistry.getScaleModifier(structure))) {
+        if (region == null || !blockEntity.spawnRaid(player.getUUID(), region)) {
             this.failRaidStart((ServerPlayer) player, blockEntity);
             return false;
         }
+        region.addRegionTicket(ModDimensions.getRaidDimension(player.level().getServer()));
 
         boolean success = RaidEvents.RAID_JOIN.postWithResult(new RaidJoinEvent((ServerPlayer) player, true, blockEntity.getRaidBoss()));
         if (!success) {
@@ -168,11 +197,13 @@ public abstract class RaidCrystalBlock extends BaseEntityBlock {
         if (!RaidJoinHelper.addParticipant(player, blockEntity.getUuid(), true, true)) return false;
         RaidHelper.initRequest((ServerPlayer) player, blockEntity);
 
-        RaidInstance raid = RaidHelper.ACTIVE_RAIDS.get(blockEntity.getUuid());
+        RaidSession raid = RaidHelper.ACTIVE_RAIDS.get(blockEntity.getUuid());
         raid.addPlayer((ServerPlayer) player);
         RaidUtils.teleportPlayerToRaid((ServerPlayer) player, player.level().getServer(), region);
         blockEntity.syncAspects((ServerPlayer) player);
-        player.sendOverlayMessage(ComponentUtils.getSystemMessage(Component.translatable("message.cobblemonraiddens.raid.raid_start", raid.getBossEntity().getDisplayName())));
+        raid.start(player.level().getServer());
+        RaidInstance activeRaid = raid.getActive();
+        if (activeRaid != null) player.sendOverlayMessage(ComponentUtils.getSystemMessage(Component.translatable("message.cobblemonraiddens.raid.raid_start", activeRaid.getBossEntity().getDisplayName())));
         return true;
     }
 
@@ -189,7 +220,9 @@ public abstract class RaidCrystalBlock extends BaseEntityBlock {
         if (!key.isEmpty()) {
             if (blockEntity.isOpen()) return true;
             else if (!key.matches(itemStack)) {
-                player.sendOverlayMessage(ComponentUtils.getSystemMessage(Component.translatable("message.cobblemonraiddens.raid.no_unique_key", key.item().split(":")[1])));
+                Item item = BuiltInRegistries.ITEM.getValue(Identifier.parse(key.item()));
+                MutableComponent component = Component.translatable(key.id().isEmpty() ? "message.cobblemonraiddens.raid.no_unique_key" : "message.cobblemonraiddens.raid.no_unique_key_with_components", item.getDefaultInstance().getHoverName());
+                player.sendOverlayMessage(ComponentUtils.getSystemMessage(component));
                 return false;
             }
             else if (!CobblemonRaidDens.TIER_CONFIG.get(boss.getTier()).allRequireUniqueKey()) blockEntity.setOpen();
@@ -203,42 +236,43 @@ public abstract class RaidCrystalBlock extends BaseEntityBlock {
 
     @Override
     public BlockState getStateForPlacement(@NotNull BlockPlaceContext context) {
-        BlockState blockState = this.defaultBlockState();
-        if (context.getPlayer() != null && !context.getPlayer().hasInfiniteMaterials()) blockState = blockState.setValue(IS_NATURAL, false);
+        BlockState blockState;
+        if (context.getPlayer() != null && !context.getPlayer().hasInfiniteMaterials()) blockState = this.defaultBlockState().setValue(IS_NATURAL, false);
+        else blockState = this.defaultBlockState();
 
         ItemStack itemStack = context.getItemInHand();
         Level level = context.getLevel();
         var data = itemStack.get(DataComponents.BLOCK_ENTITY_DATA);
-        if (data == null) {
-            RaidCycleMode cycleMode = blockState.getValue(CYCLE_MODE);
-            // ensure raid tier is random if it can't be cycled.
-            if (!cycleMode.canCycleTier()) blockState = blockState.setValue(RAID_TIER, RaidTier.getWeightedRandom(level.getRandom(), level));
-            // ensure raid type is random if it can't be cycled.
-            if (!cycleMode.canCycleType()) blockState = blockState.setValue(RAID_TYPE, RaidType.getRandom(level.getRandom()));
-            return blockState;
-        }
-        CompoundTag tag = data.copyTagWithoutId();
-
-        RaidRegistry.requestRaidBoss(Identifier.parse(tag.getStringOr("raid_boss", "")), boss -> {
-            if (!(level.getBlockEntity(context.getClickedPos()) instanceof RaidCrystalBlockEntity)) return;
-            BlockState delayedBlockState = level.getBlockState(context.getClickedPos());
-            delayedBlockState = delayedBlockState.setValue(RAID_TYPE, boss.getType()).setValue(RAID_TIER, boss.getTier());
-            int clears = tag.getIntOr("raid_cleared", 0);
-            if (clears >= boss.getMaxClears()) delayedBlockState = delayedBlockState.setValue(ACTIVE, false);
-            level.setBlock(context.getClickedPos(), delayedBlockState, Block.UPDATE_ALL);
-        }, level.getServer());
-
+        if (data != null) return blockState;
+        RaidCycleMode cycleMode = blockState.getValue(CYCLE_MODE);
+        if (!cycleMode.canCycleTier()) blockState = blockState.setValue(RAID_TIER, RaidTier.getWeightedRandom(level.getRandom(), level));
+        if (!cycleMode.canCycleType()) blockState = blockState.setValue(RAID_TYPE, RaidType.getRandom(level.getRandom()));
         return blockState;
     }
 
     @Override
     public void setPlacedBy(Level level, @NotNull BlockPos blockPos, @NotNull BlockState blockState, LivingEntity livingEntity, @NotNull ItemStack itemStack) {
-        if (level.isClientSide()) return;
+        super.setPlacedBy(level, blockPos, blockState, livingEntity, itemStack);
+        if (level.isClientSide() || level.getServer() == null) return;
         BlockEntity blockEntity = level.getBlockEntity(blockPos);
         if (blockEntity == null) return;
-
         var data = itemStack.get(DataComponents.BLOCK_ENTITY_DATA);
-        if (data != null) data.loadInto(blockEntity, level.registryAccess());
+        if (data == null) return;
+        CompoundTag tag = data.copyTagWithoutId();
+        String bossId = tag.getStringOr("raid_boss", "");
+        if (bossId.isEmpty()) return;
+        CustomRaidRegistries.RAID_REGISTRY.requestRaidBoss(Identifier.parse(bossId), boss -> {
+            if (level.getBlockEntity(blockPos) != blockEntity) return;
+            int clears = tag.getIntOr("raid_cleared", 0);
+            BlockState newState = level.getBlockState(blockPos);
+            if (!newState.is(this)) return;
+            newState = newState.setValue(RAID_TYPE, boss.getType())
+                .setValue(RAID_TIER, boss.getTier())
+                .setValue(ACTIVE, boss.getMaxClears() < 0 || clears < boss.getMaxClears())
+                .setValue(IS_ADVENTURE, boss.isAdventure());
+            level.setBlock(blockPos, newState, Block.UPDATE_ALL);
+            data.loadInto(blockEntity, level.registryAccess());
+        }, level.getServer());
     }
 
     @Override
@@ -261,6 +295,7 @@ public abstract class RaidCrystalBlock extends BaseEntityBlock {
         builder.add(CAN_RESET);
         builder.add(CYCLE_MODE);
         builder.add(IS_NATURAL);
+        builder.add(IS_ADVENTURE);
     }
 
     @Override
@@ -271,11 +306,6 @@ public abstract class RaidCrystalBlock extends BaseEntityBlock {
     @Override
     public @NotNull VoxelShape getCollisionShape(@NotNull BlockState state, @NotNull BlockGetter level, @NotNull BlockPos pos, @NotNull CollisionContext context) {
         return SHAPE;
-    }
-
-    @Override
-    public BlockEntity newBlockEntity(@NotNull BlockPos blockPos, @NotNull BlockState blockState) {
-        return null;
     }
 
     @Override

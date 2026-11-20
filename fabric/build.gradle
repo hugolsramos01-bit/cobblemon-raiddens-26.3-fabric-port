@@ -35,12 +35,13 @@ tasks.named('jar') {
 }
 
 dependencies {
+    implementation files(findProperty('asymmetricBattlesJar') ?: rootProject.file('../asymmetric-battles-26.3-port/fabric/build/libs/asymmetricbattles-fabric-1.4.2+1.8.4+26.3-dev.jar'))
     implementation "net.fabricmc:fabric-loader:$rootProject.fabric_loader_version"
     implementation "net.fabricmc.fabric-api:fabric-api:$rootProject.fabric_api_version"
     implementation "net.fabricmc:fabric-language-kotlin:$rootProject.fabric_kotlin"
     implementation "dev.architectury:architectury-fabric:22.0.5"
 
-    implementation "com.cobblemon:fabric:$rootProject.cobblemon_version:dev-runtime"
+    implementation files(findProperty('cobblemonFabricJar') ?: rootProject.file('../cobblemon-184-public-prep/fabric/build/libs/Cobblemon-fabric-1.8.4+26.3-dev-shadow.jar'))
     implementation "com.geckolib:geckolib-fabric-$rootProject.minecraft_version:$rootProject.geckolib_version"
     implementation "maven.modrinth:cloth-config:$rootProject.cloth_config_version"
     include "maven.modrinth:cloth-config:$rootProject.cloth_config_version"
@@ -48,6 +49,8 @@ dependencies {
     common(project(path: ':common')) { transitive = false }
     gametestImplementation sourceSets.main.output
 
+    compileOnly(libs.graal.sdk)
+    runtimeOnly(libs.bundles.graal)
     compileOnly "com.terraformersmc:modmenu:21.0.0"
     compileOnly "maven.modrinth:jade:$rootProject.jade_version+fabric"
     compileOnly "mcp.mobius.waila:wthit:fabric-$rootProject.wthit_version"
@@ -112,6 +115,7 @@ processResources {
         version: project.version,
         minecraft_version: rootProject.minecraft_version,
         cobblemon_version: rootProject.cobblemon_dependency,
+        asymmetricbattles_version: rootProject.asymmetricbattles_dependency,
         geckolib_version: rootProject.geckolib_dependency
     ]
     inputs.properties props
