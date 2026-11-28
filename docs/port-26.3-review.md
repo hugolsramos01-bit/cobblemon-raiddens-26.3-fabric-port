@@ -24,7 +24,8 @@ The sanitized checkout was rebuilt with JDK 25 on 28 November 2026:
 `:fabric:build` passed all 17 required server GameTests. The test exercised
 the rewritten checkout with a compatible local Cobblemon 1.8.4/26.3 JAR and
 the Asymmetric Battles 1.5.1 integration. It does not establish behavior with
-other builds or external multiplayer.
+other builds or external multiplayer. A separate `:fabric:runClientGameTest`
+also passed its item/model and world-rendering checks in the sanitized checkout.
 
 ## 0.14.4 integration in progress — 28 November 2026
 
