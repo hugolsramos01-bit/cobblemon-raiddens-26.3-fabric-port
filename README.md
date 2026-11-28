@@ -9,7 +9,7 @@ This is an experimental community port of Cobblemon Raid Dens for Minecraft 26.3
 
 The port targets Minecraft 26.3, Fabric and Cobblemon 1.8.4. It requires compatible 26.3 builds of Cobblemon and Asymmetric Battles API, plus Fabric API, Fabric Language Kotlin and GeckoLib. See `gradle.properties` for the versions used by this source tree. The 1.21.1 builds of these mods are not substitutes for their 26.3 ports.
 
-Related projects: [Cobblemon 26.3 community port](https://github.com/hugolsramos01-bit/cobblemon-26.3-fabric-port), [original Asymmetric Battles API](https://github.com/necro50n3/asymmetric-battles-api), and [original Raid Dens](https://github.com/necro50n3/cobblemon-raiddens). A public source location for the 26.3 Asymmetric Battles port has not yet been established; the upstream link is provided for attribution, not as a compatible download.
+Related projects: [Cobblemon 26.3 community port](https://github.com/hugolsramos01-bit/cobblemon-26.3-fabric-port), the [Asymmetric Battles 26.3 integration](https://github.com/hugolsramos01-bit/asymmetric-battles-26.3-port) (currently private and under review), [original Asymmetric Battles API](https://github.com/necro50n3/asymmetric-battles-api), and [original Raid Dens](https://github.com/necro50n3/cobblemon-raiddens). The original projects' links are for attribution, not compatible 26.3 downloads.
 
 Automated server and client tests cover selected raid data, rendering and gameplay paths. A two-player raid, including shared boss health, disconnects and rewards, remains to be validated. The [test checklist](docs/raid-dens-test-checklist-26.3.md) records individual scenarios and their status.
 
