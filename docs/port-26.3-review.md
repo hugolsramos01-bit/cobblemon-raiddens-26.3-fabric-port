@@ -15,6 +15,9 @@ required server GameTests passed. The resulting development JAR had SHA-256
 the Raid Dens license and nested Cloth Config, and did not contain Size
 Variations classes or a nested copy. This checks the development build, not a
 new client, standalone-server, multiplayer or redistribution validation.
+The nested `cloth-config-26.3.158+fabric.jar` declares GNU LGPLv3 in its Fabric
+metadata and contains `LICENSE.md`; this is not a determination of every
+distribution obligation.
 
 The Raid Dens source is MIT licensed. The Fabric JAR task includes the root copyright and license text as `LICENSE_cobblemonraiddens`. Cloth Config is nested as a separate dependency; its own metadata and applicable notices must be checked for the exact release artifact.
 
