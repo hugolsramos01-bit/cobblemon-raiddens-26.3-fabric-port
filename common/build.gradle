@@ -37,7 +37,8 @@ dependencies {
     compileOnly "mcp.mobius.waila:wthit-api:mojmap-$rootProject.wthit_version"
     compileOnly "curse.maven:irisshaders-455508:6213635"
 
-    compileOnly(files "libs/CobblemonSizeVariationFabric-1.4.0+1.7.0.jar")
+    // Compile against the original published artifact; do not bundle it.
+    compileOnly "curse.maven:cobblemon-size-variations-1190578:7257645"
     compileOnly "curse.maven:cobbledollars-859232:6604561"
     compileOnly "curse.maven:radical-cobblemon-trainers-api-1152792:8876927"
     compileOnly "curse.maven:cobblemon-vocalized-1476578:7710117"

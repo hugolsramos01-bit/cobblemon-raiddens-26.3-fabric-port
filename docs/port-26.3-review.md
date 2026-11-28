@@ -4,7 +4,17 @@ The port branch started from Raid Dens 0.13.3 at upstream commit `3df707ce`. The
 
 The 0.14.3 behavior reviewed and integrated in this pass includes configurable Wishing Piece rerolls and tier-range crafting recipes, optional raid-boss generation for eligible Cobblemon species, assigning the winning player's OT to a caught raid reward, and making `/crd forceclear` stop the active raid instance. The Wishing Piece recipes were converted to the 26.3 ingredient format. The two Raidite loot-table entries that warn during 26.3 development are unchanged in the official 0.14.3 JAR; a separate drop-behavior test remains pending. World-generation behavior and complete raid/reward flows still need in-game validation.
 
-The port history contains `common/libs/CobblemonSizeVariationFabric-1.4.0+1.7.0.jar`, inherited from upstream commit `5b1cde29` and used as a compile-only dependency. Its embedded Fabric metadata declares `All-Rights-Reserved`. The port's generated JAR was inspected and did not contain that dependency as a nested JAR. The history and build dependency need a redistribution review before making this branch public.
+The port history contains `common/libs/CobblemonSizeVariationFabric-1.4.0+1.7.0.jar`, inherited from upstream commit `5b1cde29`. Its embedded Fabric metadata declares `All-Rights-Reserved`, whereas the author’s current CurseForge and Modrinth project pages label the project MIT. Those declarations conflict; the project-page label alone does not establish the terms of this exact older artifact. The previously generated port JAR did not contain it as a nested JAR.
+
+For this public-review worktree, the checked-in copy is removed from the current tree and replaced with a compile-only dependency on the author's [exact published CurseForge file 7257645](https://www.curseforge.com/minecraft/mc-mods/cobblemon-size-variations/files/7257645). The copy previously in the tree has SHA-1 `3ac2ff9fffc811ce1570a09161779858685e633a`. This change neither removes historical blobs nor resolves the conflicting license declarations. The existing public fork's older branch already descends from the upstream commit containing this binary. Do not push this review branch or distribute an artifact until the outgoing history and artifact have been reviewed and the exact licensing/provenance question resolved. Removing a file from the tip is not history sanitization.
+
+On 28 November 2026 the dependency resolved through Curse Maven to that same
+SHA-1. In this separate worktree, JDK 25 `:fabric:build` completed and all 15
+required server GameTests passed. The resulting development JAR had SHA-256
+`918c0e158c5e989e6707ee2a1172f82ad3b11dd7a3379d6dfe99098cc1b51ef0`, included
+the Raid Dens license and nested Cloth Config, and did not contain Size
+Variations classes or a nested copy. This checks the development build, not a
+new client, standalone-server, multiplayer or redistribution validation.
 
 The Raid Dens source is MIT licensed. The Fabric JAR task includes the root copyright and license text as `LICENSE_cobblemonraiddens`. Cloth Config is nested as a separate dependency; its own metadata and applicable notices must be checked for the exact release artifact.
 

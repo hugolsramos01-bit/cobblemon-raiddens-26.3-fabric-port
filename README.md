@@ -7,7 +7,9 @@
 
 This is an experimental community port of Cobblemon Raid Dens for Minecraft 26.3 and Fabric. It began from the 0.13.3 codebase and now incorporates selected gameplay fixes and features from upstream 0.14.3. It is not yet validated as fully equivalent to that release. The original mod was created by [necro50n3 and contributors](https://github.com/necro50n3/cobblemon-raiddens). Its MIT license and copyright notice are included in [LICENSE](LICENSE).
 
-The port targets Minecraft 26.3, Fabric and Cobblemon 1.8.4. It also needs compatible Fabric API, Fabric Language Kotlin and GeckoLib versions. See `gradle.properties` for the exact versions used by this source tree.
+The port targets Minecraft 26.3, Fabric and Cobblemon 1.8.4. It requires compatible 26.3 builds of Cobblemon and Asymmetric Battles API, plus Fabric API, Fabric Language Kotlin and GeckoLib. See `gradle.properties` for the versions used by this source tree. The 1.21.1 builds of these mods are not substitutes for their 26.3 ports.
+
+Related projects: [Cobblemon 26.3 community port](https://github.com/hugolsramos01-bit/cobblemon-26.3-fabric-port), [original Asymmetric Battles API](https://github.com/necro50n3/asymmetric-battles-api), and [original Raid Dens](https://github.com/necro50n3/cobblemon-raiddens). A public source location for the 26.3 Asymmetric Battles port has not yet been established; the upstream link is provided for attribution, not as a compatible download.
 
 Automated server and client tests cover selected raid data, rendering and gameplay paths. A two-player raid, including shared boss health, disconnects and rewards, remains to be validated. The [test checklist](docs/raid-dens-test-checklist-26.3.md) records individual scenarios and their status.
 
@@ -45,7 +47,18 @@ Pokemon's raid dens have finally made their way to Cobblemon! Face the MIGHTY ra
 - Create custom scripted events to make raid battles even more challenging.
 
 ## Dependencies
-- GeckoLib
+- Minecraft 26.3 and Fabric Loader
+- Fabric API and Fabric Language Kotlin
+- A compatible Cobblemon 1.8.4 / Minecraft 26.3 port
+- A compatible Asymmetric Battles API / Minecraft 26.3 port
+- GeckoLib for Minecraft 26.3
+
+The source build currently takes the Cobblemon common/Fabric JARs and the
+Asymmetric Battles Fabric JAR from sibling development directories by default.
+To use other paths, set Gradle properties `cobblemonCommonJar`,
+`cobblemonFabricJar`, and `asymmetricBattlesJar` to the corresponding files.
+These are local build inputs, not bundled copies. See the [port review](docs/port-26.3-review.md)
+for validation and distribution limitations.
 
 ## Optional Compatibilities
 - Mega Showdown: Tera, Dynamax and Mega raids supported! (Addons required)
