@@ -27,6 +27,53 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
+    @GameTest(maxTicks = 400)
+    public void raidFormatBuildsMultiAttackBossAndCleansUp(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        var party = com.cobblemon.mod.common.util.PlayerExtensionsKt.party(player);
+        party.clearParty();
+        var lead = com.cobblemon.mod.common.api.pokemon.PokemonProperties.Companion.parse("pikachu level=30").create();
+        party.add(lead);
+
+        var boss = createDeterministicTestBoss("gametest_multiattack");
+        boss.setBattleFormat(com.necro.raid.dens.common.data.raid.RaidBattleFormat.RAID);
+        boss.setAttacksPerTurn(2);
+        var raidId = UUID.randomUUID();
+        var pos = net.minecraft.world.phys.Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2, 2, 2)));
+        var session = new com.necro.raid.dens.common.raids.RaidSession(player.getUUID(), raidId, boss, pos, level);
+        RaidHelper.ACTIVE_RAIDS.put(raidId, session);
+        session.addPlayer(player);
+        var entity = boss.getBossEntity(level, session.raidSync());
+        ((com.necro.raid.dens.common.util.IRaidAccessor) entity).crd_setRaidId(raidId);
+        entity.snapTo(pos);
+        level.addFreshEntity(entity);
+        var active = new com.necro.raid.dens.common.raids.RaidInstance(session, entity, true, true);
+        session.setActiveRaid(active);
+        active.addPlayer(player);
+
+        var start = com.necro.raid.dens.common.raids.RaidBuilder.build(player, entity, lead.getUuid(), boss, boss);
+        if (!(start instanceof com.cobblemon.mod.common.battles.SuccessfulBattleStart success)) {
+            throw new AssertionError("Could not start multi-attack raid battle: " + start);
+        }
+        var battle = success.getBattle();
+        helper.assertTrue(battle.getSide2().getActors()[0] instanceof
+            com.necro.asymmetric.battles.common.api.actor.multi.MultiAttackPokemonBattleActor,
+            "RAID format must use the multi-attack boss actor");
+        com.cobblemon.mod.common.api.pokemon.feature.IntSpeciesFeature attacks = entity.getPokemon().getFeature("attacks_per_turn");
+        helper.assertTrue(attacks != null && attacks.getValue() == 2,
+            "Boss must receive its configured attack count before joining a battle");
+        active.addBattle(player, battle);
+        helper.assertTrue(attacks.getValue() == 1, "One active player must produce one boss attack in RAID format");
+        session.stopRaid(false);
+        helper.succeedWhen(() -> {
+            session.tick();
+            helper.assertTrue(session.isFinished() && !RaidHelper.ACTIVE_RAIDS.containsKey(raidId) && battle.getEnded(),
+                "Stopping a RAID-format battle must clean up the session");
+        });
+    }
+
     @GameTest(maxTicks = 100)
     public void tierSelectionReadsUpdatedWeightsAndRejectsInvalidWeights(GameTestHelper helper) {
         var tiers = java.util.Arrays.stream(com.necro.raid.dens.common.data.raid.RaidTier.values())

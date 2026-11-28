@@ -30,6 +30,12 @@ server suite passed all 16 tests through the crystal's item-interaction method
 method directly with a simulated server player, not a real networked client.
 It checks successful consumption and the exhausted-budget rejection.
 
+A further 17-test server run passed with a RAID-format scenario that builds
+the new multi-attack boss actor, checks the initial configured count, verifies
+the count assigned for one active player and stops the session cleanly
+(`C:/dev/logs/raiddens-0144-multiattack-gametest.log`). This does not yet prove
+multiple moves in one turn or behavior with multiple real players.
+
 The port branch started from Raid Dens 0.13.3 at upstream commit `3df707ce`. The upstream 0.14.3 Fabric release for Minecraft 1.21.1 was compared against the 26.3 worktree using the official JAR `C:\dev\logs\raiddens-official-0.14.3.jar` (SHA-1 `599c8165036788794bf9b90f6cd2d4de55108700`). Selected 0.14.3 features and fixes have now been integrated; the port is not claimed to be byte-for-byte or behaviorally identical to upstream.
 
 The 0.14.3 behavior reviewed and integrated in this pass includes configurable Wishing Piece rerolls and tier-range crafting recipes, optional raid-boss generation for eligible Cobblemon species, assigning the winning player's OT to a caught raid reward, and making `/crd forceclear` stop the active raid instance. The Wishing Piece recipes were converted to the 26.3 ingredient format. The two Raidite loot-table entries that warn during 26.3 development are unchanged in the official 0.14.3 JAR; a separate drop-behavior test remains pending. World-generation behavior and complete raid/reward flows still need in-game validation.
