@@ -1,5 +1,31 @@
 # Fabric 26.3 port review
 
+## Sanitized public-candidate history
+
+This worktree was reconstructed from private integration commit
+`748c03edbca0431e278e205a3203e2548344cbc9` using git-filter-repo 2.47.0 to
+remove the entire historical `common/libs/` path. The original private
+repository and branch remain intact. Before this documentation-only change,
+the cleaned candidate and private checkpoint had the identical Git tree
+`437143ee13d89a90a3bf2c42634d7a3ced5c6928`. The rewrite changes commit IDs;
+the private local clone's `.git/filter-repo/commit-map` records their mapping.
+It retains upstream history and attribution but is not ancestry-identical to
+the original upstream repository.
+
+The removed path included two Size Variations JAR versions and historical
+MoLang JARs. The version 1.4 source branch's original [LICENSE.txt](https://github.com/Cudzer/cobblemonsizevariation/blob/size_variation_1.4/LICENSE.txt)
+says all rights reserved, despite the current project pages listing MIT.
+The build uses the original externally published 1.4 file as a compile-only
+dependency and does not include it in the produced mod JAR. Other dependencies
+still need review. Existing older private branches contain the original history;
+do not publish those refs. Scan the exact outgoing branch after the rewrite.
+
+The sanitized checkout was rebuilt with JDK 25 on 28 November 2026:
+`:fabric:build` passed all 17 required server GameTests. The test exercised
+the rewritten checkout with a compatible local Cobblemon 1.8.4/26.3 JAR and
+the Asymmetric Battles 1.5.1 integration. It does not establish behavior with
+other builds or external multiplayer.
+
 ## 0.14.4 integration in progress — 28 November 2026
 
 This isolated worktree merges upstream `6d3a218e2988e13e1ed3a09dd9c2e1b0ac5f7c3c`
@@ -18,8 +44,8 @@ updates, NaN and empty weights. Its log is
 `C:/dev/logs/raiddens-0144-weight-gametest.log`. These do not establish that
 the new multi-attack behavior, SOS calls, all loot, multiplayer, or client UI
 work end to end. Further review of 0.14.4 changes and interactive client testing
-remain required. This branch still has upstream history containing an older third-party
-JAR; see the provenance section below before publication.
+remain required. The historical notes below describe the private integration
+before sanitization; see the section above for the public candidate.
 
 The focused client suite also passed in this integration: eight item
 translations, ten baked models, shard stages and world rendering were checked
@@ -40,9 +66,9 @@ The port branch started from Raid Dens 0.13.3 at upstream commit `3df707ce`. The
 
 The 0.14.3 behavior reviewed and integrated in this pass includes configurable Wishing Piece rerolls and tier-range crafting recipes, optional raid-boss generation for eligible Cobblemon species, assigning the winning player's OT to a caught raid reward, and making `/crd forceclear` stop the active raid instance. The Wishing Piece recipes were converted to the 26.3 ingredient format. The two Raidite loot-table entries that warn during 26.3 development are unchanged in the official 0.14.3 JAR; a separate drop-behavior test remains pending. World-generation behavior and complete raid/reward flows still need in-game validation.
 
-The port history contains `common/libs/CobblemonSizeVariationFabric-1.4.0+1.7.0.jar`, inherited from upstream commit `5b1cde29`. Its embedded Fabric metadata declares `All-Rights-Reserved`, whereas the author’s current CurseForge and Modrinth project pages label the project MIT. Those declarations conflict; the project-page label alone does not establish the terms of this exact older artifact. The previously generated port JAR did not contain it as a nested JAR.
+The original port history contained `common/libs/CobblemonSizeVariationFabric-1.4.0+1.7.0.jar`, inherited from upstream commit `5b1cde29`. Its embedded Fabric metadata declares `All-Rights-Reserved`, whereas the author’s current CurseForge and Modrinth project pages label the project MIT. Those declarations conflict; the project-page label alone does not establish the terms of this exact older artifact. The previously generated port JAR did not contain it as a nested JAR.
 
-For this public-review worktree, the checked-in copy is removed from the current tree and replaced with a compile-only dependency on the author's [exact published CurseForge file 7257645](https://www.curseforge.com/minecraft/mc-mods/cobblemon-size-variations/files/7257645). The copy previously in the tree has SHA-1 `3ac2ff9fffc811ce1570a09161779858685e633a`. This change neither removes historical blobs nor resolves the conflicting license declarations. The existing public fork's older branch already descends from the upstream commit containing this binary. Do not push this review branch or distribute an artifact until the outgoing history and artifact have been reviewed and the exact licensing/provenance question resolved. Removing a file from the tip is not history sanitization.
+The checked-in copy was replaced with a compile-only dependency on the author's [exact published CurseForge file 7257645](https://www.curseforge.com/minecraft/mc-mods/cobblemon-size-variations/files/7257645). The copy previously in the tree has SHA-1 `3ac2ff9fffc811ce1570a09161779858685e633a`. The earlier private fork branch descends from the upstream commit containing this binary; the separate sanitized candidate is described above. Removing a file from the tip alone is not history sanitization.
 
 On 28 November 2026 the dependency resolved through Curse Maven to that same
 SHA-1. In this separate worktree, JDK 25 `:fabric:build` completed and all 15
