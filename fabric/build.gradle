@@ -35,7 +35,7 @@ tasks.named('jar') {
 }
 
 dependencies {
-    implementation files(findProperty('asymmetricBattlesJar') ?: rootProject.file('../asymmetric-battles-26.3-port/fabric/build/libs/asymmetricbattles-fabric-1.4.2+1.8.4+26.3-dev.jar'))
+    implementation files(findProperty('asymmetricBattlesJar') ?: rootProject.file('../asymmetric-151-integration/fabric/build/libs/asymmetricbattles-fabric-1.5.1+1.8.4+26.3-dev.jar'))
     implementation "net.fabricmc:fabric-loader:$rootProject.fabric_loader_version"
     implementation "net.fabricmc.fabric-api:fabric-api:$rootProject.fabric_api_version"
     implementation "net.fabricmc:fabric-language-kotlin:$rootProject.fabric_kotlin"

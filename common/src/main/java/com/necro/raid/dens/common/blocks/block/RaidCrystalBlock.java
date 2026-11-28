@@ -110,6 +110,12 @@ public class RaidCrystalBlock extends BaseEntityBlock {
     protected @NotNull InteractionResult useItemOn(@NotNull ItemStack itemStack, @NotNull BlockState blockState, Level level, @NotNull BlockPos blockPos, @NotNull Player player, @NotNull InteractionHand interactionHand, @NotNull BlockHitResult blockHitResult) {
         if (level.isClientSide()) return InteractionResult.SUCCESS;
 
+        if (level instanceof net.minecraft.server.level.ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
+            var event = new com.necro.raid.dens.common.events.UseItemOnRaidCrystalEvent(
+                itemStack, blockState, serverLevel, blockPos, serverPlayer, interactionHand, blockHitResult);
+            if (!RaidEvents.USE_ITEM_ON_CRYSTAL.postWithResult(event)) return InteractionResult.SUCCESS;
+        }
+
         BlockEntity blockEntity = level.getBlockEntity(blockPos);
         if (!(blockEntity instanceof RaidCrystalBlockEntity raidCrystal)) return InteractionResult.FAIL;
         if (raidCrystal.getRaidBoss() == null) return InteractionResult.FAIL;

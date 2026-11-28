@@ -37,8 +37,15 @@ public class RaidEvents {
     // Misc
     public static final ResultCancelableObservable<OpenPouchEvent> OPEN_POUCH = new ResultCancelableObservable<>();
     public static final ResultCancelableObservable<UseRaidShardEvent> USE_RAID_SHARD = new ResultCancelableObservable<>();
+    public static final ResultCancelableObservable<UseItemOnRaidCrystalEvent> USE_ITEM_ON_CRYSTAL = new ResultCancelableObservable<>();
 
     public static void registerEvents() {
+        USE_ITEM_ON_CRYSTAL.subscribe(Priority.NORMAL, event -> {
+            if (!event.itemStack().is(ModItems.WISHING_PIECE)) return;
+            event.itemStack().useOn(new net.minecraft.world.item.context.UseOnContext(
+                event.player(), event.interactionHand(), event.blockHitResult()));
+            event.cancel();
+        });
         RaidEvents.RAID_JOIN.subscribe(Priority.NORMAL, event -> {
             RaidDenNetworkMessages.JOIN_RAID.accept(event.getPlayer(), true);
             return Unit.INSTANCE;

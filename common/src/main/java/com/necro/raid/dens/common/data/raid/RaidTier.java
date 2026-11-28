@@ -1,7 +1,6 @@
 package com.necro.raid.dens.common.data.raid;
 
 import com.mojang.serialization.Codec;
-import com.necro.asymmetric.battles.common.util.DoubleWeightedRandomMap;
 import com.necro.raid.dens.common.CobblemonRaidDens;
 import com.necro.raid.dens.common.CobblemonRaidDensClient;
 import net.minecraft.util.RandomSource;
@@ -23,7 +22,7 @@ public enum RaidTier implements StringRepresentable {
     private final String id;
     private boolean isPresent;
 
-    private static final Map<String, DoubleWeightedRandomMap<RaidTier>> RANDOM_MAP = new HashMap<>();
+    private static final double[] DEFAULT = {9.0, 15.0, 25.0, 25.0, 20.0, 5.0, 1.0};
 
     RaidTier(String id) {
         this.id = id;
@@ -75,58 +74,47 @@ public enum RaidTier implements StringRepresentable {
         return this.id;
     }
 
-    public static void updateRandom() {
-        RANDOM_MAP.clear();
+    /** Retained for addons built against earlier versions; weights are now read on demand. */
+    public static void updateRandom() {}
 
-        for (Map.Entry<String, double[]> entry : CobblemonRaidDens.CONFIG.dimension_tier_weights.entrySet()) {
-            RaidTier.addWeightedMap(entry.getKey(), entry.getValue());
-        }
-
-        if (!RANDOM_MAP.containsKey("minecraft:overworld")) {
-            double[] weights;
-            if (!CobblemonRaidDens.CONFIG.dimension_tier_weights.isEmpty()) {
-                weights = CobblemonRaidDens.CONFIG.dimension_tier_weights.values().iterator().next();
-            } else {
-                weights = new double[]{9.0, 15.0, 25.0, 25.0, 20.0, 5.0, 1.0};
-            }
-            RaidTier.addWeightedMap("minecraft:overworld", weights);
-        }
+    private double getWeight(String dimension) {
+        double[] weights = CobblemonRaidDens.CONFIG.dimension_tier_weights.getOrDefault(dimension, DEFAULT);
+        if (weights == null || weights.length == 0) weights = DEFAULT;
+        double weight = weights[Math.min(this.ordinal(), weights.length - 1)];
+        return Double.isFinite(weight) && weight > 0.0 ? weight : 0.0;
     }
 
-    private static void addWeightedMap(String dimension, double[] tierWeights) {
-        DoubleWeightedRandomMap<RaidTier> weightedMap = new DoubleWeightedRandomMap<>();
-
-        List<Double> weights = new ArrayList<>(Arrays.stream(tierWeights).boxed().toList());
-        while (weights.size() < RaidTier.values().length) {
-            weights.add(tierWeights[tierWeights.length - 1]);
-        }
-
-        for (int i = 0; i < weights.size(); i++) {
-            RaidTier tier = RaidTier.values()[i];
+    public static RaidTier getWeightedRandom(RandomSource random, String dimension, List<RaidTier> tiers) {
+        double total = 0.0;
+        for (RaidTier tier : tiers) if (tier.isPresent()) total += tier.getWeight(dimension);
+        if (!Double.isFinite(total) || total <= 0.0) return RaidTier.TIER_ONE;
+        double roll = random.nextDouble() * total;
+        RaidTier lastEligible = RaidTier.TIER_ONE;
+        for (RaidTier tier : tiers) {
             if (!tier.isPresent()) continue;
-            weightedMap.add(RaidTier.values()[i], weights.get(i));
+            double weight = tier.getWeight(dimension);
+            if (weight <= 0.0) continue;
+            lastEligible = tier;
+            roll -= weight;
+            if (roll < 0.0) return tier;
         }
-
-        RANDOM_MAP.put(dimension, weightedMap);
+        return lastEligible;
     }
 
     public static RaidTier getWeightedRandom(RandomSource random, String dimension) {
-        if (RANDOM_MAP.isEmpty()) RaidTier.updateRandom();
-        if (RANDOM_MAP.isEmpty()) return RaidTier.TIER_ONE;
-        else if (!RANDOM_MAP.containsKey(dimension)) dimension = "minecraft:overworld";
-        Optional<RaidTier> raidTier = RANDOM_MAP.get(dimension).getRandom(random);
-        return raidTier.orElse(RaidTier.TIER_ONE);
+        return getWeightedRandom(random, dimension, List.of(values()));
+    }
+
+    public static RaidTier getWeightedRandom(RandomSource random, Level level, List<RaidTier> tiers) {
+        return getWeightedRandom(random, level.dimension().identifier().toString(), tiers);
     }
 
     public static RaidTier getWeightedRandom(RandomSource random, Level level) {
-        String levelKey = level.dimension().identifier().toString();
-        return RaidTier.getWeightedRandom(random, levelKey);
+        return getWeightedRandom(random, level, List.of(values()));
     }
 
     public double getWeight(Level level) {
-        String levelKey = level.dimension().identifier().toString();
-        if (!RANDOM_MAP.containsKey(levelKey)) levelKey = "minecraft:overworld";
-        return RANDOM_MAP.get(levelKey).getWeight(this);
+        return getWeight(level.dimension().identifier().toString());
     }
 
     public static RaidTier fromString(String name) {

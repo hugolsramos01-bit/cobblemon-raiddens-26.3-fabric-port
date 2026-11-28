@@ -91,9 +91,9 @@ public class RewardHandler {
                 }
                 success = this.checkCatchingCharm(player);
                 if (success) {
-                    this.pokemonReward.setCaughtBall(pokeBallItem.getPokeBall());
                     if (!RaidEvents.REWARD_POKEMON.postWithResult(new RewardPokemonEvent(player, this.pokemonReward))) return false;
 
+                    this.pokemonReward.setCaughtBall(pokeBallItem.getPokeBall());
                     this.pokemonReward.setOriginalTrainer(this.playerUUID);
                     this.pokemonReward.refreshOriginalTrainer();
                     PlayerExtensionsKt.pc(player).add(this.pokemonReward);

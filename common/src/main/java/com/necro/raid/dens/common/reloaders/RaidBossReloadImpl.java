@@ -35,5 +35,6 @@ public class RaidBossReloadImpl extends AbstractReloadImpl {
     @Override
     protected void postLoad() {
         RaidGenerator.INSTANCE.generate();
+        CobblemonRaidDens.LOGGER.info("Loaded {} raid bosses", CustomRaidRegistries.RAID_REGISTRY.getAll().size());
     }
 }

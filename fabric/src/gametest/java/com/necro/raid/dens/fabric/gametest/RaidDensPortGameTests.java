@@ -27,6 +27,40 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
+    @GameTest(maxTicks = 100)
+    public void tierSelectionReadsUpdatedWeightsAndRejectsInvalidWeights(GameTestHelper helper) {
+        var tiers = java.util.Arrays.stream(com.necro.raid.dens.common.data.raid.RaidTier.values())
+            .filter(com.necro.raid.dens.common.data.raid.RaidTier::isPresent).toList();
+        if (tiers.size() < 2) throw new AssertionError("Need at least two available raid tiers");
+        var first = tiers.get(0);
+        var second = tiers.get(1);
+        String dimension = "cobblemonraiddens:gametest_weights";
+        var weights = CobblemonRaidDens.CONFIG.dimension_tier_weights;
+        double[] previous = weights.get(dimension);
+        try {
+            double[] values = new double[com.necro.raid.dens.common.data.raid.RaidTier.values().length];
+            values[first.ordinal()] = 1;
+            weights.put(dimension, values);
+            var random = net.minecraft.util.RandomSource.create(128);
+            for (int i = 0; i < 20; i++) {
+                helper.assertTrue(com.necro.raid.dens.common.data.raid.RaidTier.getWeightedRandom(random, dimension, tiers) == first,
+                    "Only the first tier has positive weight");
+            }
+            values[first.ordinal()] = Double.NaN;
+            values[second.ordinal()] = 2;
+            for (int i = 0; i < 20; i++) {
+                helper.assertTrue(com.necro.raid.dens.common.data.raid.RaidTier.getWeightedRandom(random, dimension, tiers) == second,
+                    "Updated weights must apply immediately and NaN must not be selected");
+            }
+            weights.put(dimension, new double[0]);
+            helper.assertTrue(com.necro.raid.dens.common.data.raid.RaidTier.getWeightedRandom(random, dimension, tiers).isPresent(),
+                "Empty configured weights must fall back to a present tier");
+        } finally {
+            if (previous == null) weights.remove(dimension); else weights.put(dimension, previous);
+        }
+        helper.succeed();
+    }
+
     @GameTest(maxTicks = 400)
     public void measureRaidWorldgenAttemptsAndCrystal(GameTestHelper helper) {
         if (!Boolean.getBoolean("raiddens.perf.worldgen")) { helper.succeed(); return; }
@@ -216,14 +250,27 @@ public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
         var stack = new ItemStack(ModItems.WISHING_PIECE.value(), 2);
         player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
         var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false);
-        var context = new net.minecraft.world.item.context.UseOnContext(player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
-        ModItems.WISHING_PIECE.value().useOn(context);
+        useWishingPieceOnCrystal(level, pos, player, stack, hit);
         helper.succeedWhen(() -> {
             helper.assertTrue(den.wishesLeft() == 0, "Successful reroll must consume one den use");
             helper.assertTrue(stack.getCount() == 1, "Successful reroll must consume one Wishing Piece");
-            ModItems.WISHING_PIECE.value().useOn(context);
+            useWishingPieceOnCrystal(level, pos, player, stack, hit);
             helper.assertTrue(stack.getCount() == 1, "Exhausted den must not consume another Wishing Piece");
         });
+    }
+
+    private static void useWishingPieceOnCrystal(net.minecraft.server.level.ServerLevel level, BlockPos pos,
+            net.minecraft.server.level.ServerPlayer player, ItemStack stack, net.minecraft.world.phys.BlockHitResult hit) {
+        try {
+            var method = RaidCrystalBlock.class.getDeclaredMethod("useItemOn", ItemStack.class, BlockState.class,
+                net.minecraft.world.level.Level.class, BlockPos.class, net.minecraft.world.entity.player.Player.class,
+                net.minecraft.world.InteractionHand.class, net.minecraft.world.phys.BlockHitResult.class);
+            method.setAccessible(true);
+            method.invoke(ModBlocks.RAID_CRYSTAL_BLOCK.value(), stack, level.getBlockState(pos), level, pos, player,
+                net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError("Crystal item interaction failed", e);
+        }
     }
 
     @GameTest

@@ -5,7 +5,7 @@
 
 # Cobblemon Raid Dens — Fabric 26.3 port
 
-This is an experimental community port of Cobblemon Raid Dens for Minecraft 26.3 and Fabric. It began from the 0.13.3 codebase and now incorporates selected gameplay fixes and features from upstream 0.14.3. It is not yet validated as fully equivalent to that release. The original mod was created by [necro50n3 and contributors](https://github.com/necro50n3/cobblemon-raiddens). Its MIT license and copyright notice are included in [LICENSE](LICENSE).
+This is an experimental community port of Cobblemon Raid Dens for Minecraft 26.3 and Fabric. This integration branch incorporates upstream 0.14.4-era changes on top of the 26.3 port, but is not yet validated as fully equivalent to upstream. The original mod was created by [necro50n3 and contributors](https://github.com/necro50n3/cobblemon-raiddens). Its MIT license and copyright notice are included in [LICENSE](LICENSE).
 
 The port targets Minecraft 26.3, Fabric and Cobblemon 1.8.4. It requires compatible 26.3 builds of Cobblemon and Asymmetric Battles API, plus Fabric API, Fabric Language Kotlin and GeckoLib. See `gradle.properties` for the versions used by this source tree. The 1.21.1 builds of these mods are not substitutes for their 26.3 ports.
 
@@ -13,7 +13,7 @@ Related projects: [Cobblemon 26.3 community port](https://github.com/hugolsramos
 
 Automated server and client tests cover selected raid data, rendering and gameplay paths. A two-player raid, including shared boss health, disconnects and rewards, remains to be validated. The [test checklist](docs/raid-dens-test-checklist-26.3.md) records individual scenarios and their status.
 
-This repository is a work in progress. The 0.14.3 update has passed automated server GameTests and a Fabric build, but real raids, rewards, and multiplayer still need in-game validation. See the [port review](docs/port-26.3-review.md) and [test checklist](docs/raid-dens-test-checklist-26.3.md) for current coverage and gaps.
+This repository is a work in progress. The 0.14.4 integration and Asymmetric Battles 1.5.1 have passed the existing automated server suite; the new SOS and multi-attack behavior, rewards, and multiplayer still need focused validation. See the [port review](docs/port-26.3-review.md) and [test checklist](docs/raid-dens-test-checklist-26.3.md) for current coverage and gaps.
 
 Pokemon's raid dens have finally made their way to Cobblemon! Face the MIGHTY raid Pokemon in an epic battle just like in the main series.
 

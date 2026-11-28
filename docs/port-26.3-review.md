@@ -1,5 +1,35 @@
 # Fabric 26.3 port review
 
+## 0.14.4 integration in progress — 28 November 2026
+
+This isolated worktree merges upstream `6d3a218e2988e13e1ed3a09dd9c2e1b0ac5f7c3c`
+into the 0.14.3 review checkpoint, using the separately adapted Asymmetric
+Battles 1.5.1 JAR. It retains the 26.3 serialization, asynchronous boss
+lookup and safe Wishing Piece consumption, and adapts the newer dimension
+weight selection to reject invalid weights and avoid absent tiers. Existing
+`updateRandom()` calls remain binary-compatible, while weights are read on
+demand. The code is an integration candidate, not a claim of complete upstream
+behavioral equivalence. SOS Encounters remains optional and was not installed
+in the tests below.
+
+JDK 25 `:fabric:build` passed with the existing 15 required server GameTests.
+The updated suite then passed all 16, including a new test for immediate weight
+updates, NaN and empty weights. Its log is
+`C:/dev/logs/raiddens-0144-weight-gametest.log`. These do not establish that
+the new multi-attack behavior, SOS calls, all loot, multiplayer, or client UI
+work end to end. Further review of 0.14.4 changes and interactive client testing
+remain required. This branch still has upstream history containing an older third-party
+JAR; see the provenance section below before publication.
+
+The focused client suite also passed in this integration: eight item
+translations, ten baked models, shard stages and world rendering were checked
+(`C:/dev/logs/raiddens-0144-client-gametest.log`). Afterwards, an upstream
+crystal item event was restored, including Wishing Piece dispatch; the updated
+server suite passed all 16 tests through the crystal's item-interaction method
+(`C:/dev/logs/raiddens-0144-interaction-gametest.log`). This test invokes that
+method directly with a simulated server player, not a real networked client.
+It checks successful consumption and the exhausted-budget rejection.
+
 The port branch started from Raid Dens 0.13.3 at upstream commit `3df707ce`. The upstream 0.14.3 Fabric release for Minecraft 1.21.1 was compared against the 26.3 worktree using the official JAR `C:\dev\logs\raiddens-official-0.14.3.jar` (SHA-1 `599c8165036788794bf9b90f6cd2d4de55108700`). Selected 0.14.3 features and fixes have now been integrated; the port is not claimed to be byte-for-byte or behaviorally identical to upstream.
 
 The 0.14.3 behavior reviewed and integrated in this pass includes configurable Wishing Piece rerolls and tier-range crafting recipes, optional raid-boss generation for eligible Cobblemon species, assigning the winning player's OT to a caught raid reward, and making `/crd forceclear` stop the active raid instance. The Wishing Piece recipes were converted to the 26.3 ingredient format. The two Raidite loot-table entries that warn during 26.3 development are unchanged in the official 0.14.3 JAR; a separate drop-behavior test remains pending. World-generation behavior and complete raid/reward flows still need in-game validation.
