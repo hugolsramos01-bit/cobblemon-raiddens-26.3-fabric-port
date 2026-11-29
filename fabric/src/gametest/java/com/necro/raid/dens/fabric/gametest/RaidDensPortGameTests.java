@@ -27,6 +27,43 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
+    @GameTest(maxTicks = 400)
+    public void stoppedRaidBattleFailsAndCleansUp(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        var party = com.cobblemon.mod.common.util.PlayerExtensionsKt.party(player);
+        party.clearParty();
+        var lead = com.cobblemon.mod.common.api.pokemon.PokemonProperties.Companion.parse("pikachu level=30").create();
+        party.add(lead);
+        var boss = createDeterministicTestBoss("gametest_stopped_battle");
+        boss.setLives(1);
+        var raidId = UUID.randomUUID();
+        var pos = net.minecraft.world.phys.Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2, 2, 2)));
+        var session = new com.necro.raid.dens.common.raids.RaidSession(player.getUUID(), raidId, boss, pos, level);
+        RaidHelper.ACTIVE_RAIDS.put(raidId, session);
+        session.addPlayer(player);
+        var entity = boss.getBossEntity(level, session.raidSync());
+        ((com.necro.raid.dens.common.util.IRaidAccessor) entity).crd_setRaidId(raidId);
+        entity.snapTo(pos);
+        level.addFreshEntity(entity);
+        var active = new com.necro.raid.dens.common.raids.RaidInstance(session, entity, true, true);
+        session.setActiveRaid(active);
+        active.addPlayer(player);
+        var result = com.necro.raid.dens.common.raids.RaidBuilder.build(player, entity, lead.getUuid(), boss, boss);
+        if (!(result instanceof com.cobblemon.mod.common.battles.SuccessfulBattleStart success)) {
+            throw new AssertionError("Could not start raid battle: " + result);
+        }
+        var battle = success.getBattle();
+        active.addBattle(player, battle);
+        battle.stop();
+        helper.succeedWhen(() -> {
+            session.tick();
+            helper.assertTrue(active.getRaidState() == RaidState.FAILED,
+                "A stopped battle with no winner and one life must fail its active raid, got " + active.getRaidState());
+        });
+    }
+
     @GameTest(maxTicks = 20000)
     public void raidBossExecutesTwoMovesInOneTurn(GameTestHelper helper) {
         var level = helper.getLevel();

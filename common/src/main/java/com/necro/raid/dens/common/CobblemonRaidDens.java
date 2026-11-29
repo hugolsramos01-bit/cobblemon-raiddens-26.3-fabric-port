@@ -148,7 +148,20 @@ public class CobblemonRaidDens {
             if (session == null || session.isFinished() || (session.getActive() != null && session.getActive().isFinished())) return;
             else if (session.getActive() != null && session.getActive().getRaidState() == RaidState.SUCCESS) return;
             if (battle.getWinners().stream().anyMatch(actor -> actor instanceof PlayerBattleActor)) return;
-            session.removePlayer(player, battle, ignoreLives);
+            if (player != null) {
+                session.removePlayer(player, battle, ignoreLives);
+            } else {
+                var participants = java.util.Arrays.stream(battle.getSide1().getActors())
+                    .filter(PlayerBattleActor.class::isInstance)
+                    .map(PlayerBattleActor.class::cast)
+                    .map(PlayerBattleActor::getEntity)
+                    .filter(java.util.Objects::nonNull)
+                    .distinct().toList();
+                for (ServerPlayer participant : participants) {
+                    if (session.isFinished() || (session.getActive() != null && session.getActive().isFinished())) break;
+                    session.removePlayer(participant, battle, ignoreLives);
+                }
+            }
         }
         catch (NullPointerException ignored) {}
     }

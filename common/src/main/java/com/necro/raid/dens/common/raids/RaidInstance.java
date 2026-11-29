@@ -254,7 +254,7 @@ public class RaidInstance {
         this.removeFromBossEvent(player);
 
         if (battle != null) {
-            if (this.session().boss().getBattleFormat() != RaidBattleFormat.RAID) {
+            if (battle.getEnded() || this.session().boss().getBattleFormat() != RaidBattleFormat.RAID) {
                 this.battles.remove(battle);
                 ((IRaidBattle) battle).crd_setRaidSession(null);
                 if (!battle.getEnded()) battle.stop();
