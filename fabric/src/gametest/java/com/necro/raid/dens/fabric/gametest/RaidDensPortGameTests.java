@@ -27,6 +27,60 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
+    @GameTest(maxTicks = 20000)
+    public void raidNaturalKnockoutFailsSession(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        var party = com.cobblemon.mod.common.util.PlayerExtensionsKt.party(player);
+        party.clearParty();
+        var lead = com.cobblemon.mod.common.api.pokemon.PokemonProperties.Companion.parse("magikarp level=1").create();
+        lead.getMoveSet().clear();
+        lead.getMoveSet().setMove(0, com.cobblemon.mod.common.api.moves.Moves.INSTANCE.getByNameOrDummy("splash").create());
+        lead.heal();
+        party.add(lead);
+        var boss = createDeterministicTestBoss("gametest_natural_defeat");
+        boss.setLives(1);
+        var raidId = UUID.randomUUID();
+        var pos = net.minecraft.world.phys.Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2, 2, 2)));
+        player.setPos(pos.x - 1, pos.y, pos.z);
+        var session = new com.necro.raid.dens.common.raids.RaidSession(player.getUUID(), raidId, boss, pos, level);
+        RaidHelper.ACTIVE_RAIDS.put(raidId, session);
+        session.addPlayer(player);
+        var entity = boss.getBossEntity(level, session.raidSync());
+        entity.getPokemon().getMoveSet().clear();
+        entity.getPokemon().getMoveSet().setMove(0, com.cobblemon.mod.common.api.moves.Moves.INSTANCE.getByNameOrDummy("swift").create());
+        ((com.necro.raid.dens.common.util.IRaidAccessor) entity).crd_setRaidId(raidId);
+        entity.snapTo(pos);
+        level.addFreshEntity(entity);
+        var active = new com.necro.raid.dens.common.raids.RaidInstance(session, entity, true, true);
+        session.setActiveRaid(active);
+        active.addPlayer(player);
+        var result = com.necro.raid.dens.common.raids.RaidBuilder.build(player, entity, lead.getUuid(), boss, boss);
+        if (!(result instanceof com.cobblemon.mod.common.battles.SuccessfulBattleStart success)) {
+            throw new AssertionError("Could not start natural knockout raid: " + result);
+        }
+        var battle = success.getBattle();
+        active.addBattle(player, battle);
+        var sent = new java.util.concurrent.atomic.AtomicBoolean();
+        helper.succeedWhen(() -> {
+            session.tick();
+            var actor = battle.getSide1().getActors()[0];
+            if (!sent.get() && actor.getMustChoose() && actor.getRequest() != null
+                && battle.getDispatchResult().canProceed() && battle.getDispatches().isEmpty()) {
+                actor.setActionResponses(List.of(new com.cobblemon.mod.common.battles.MoveActionResponse("splash", null, null)));
+                battle.checkForInputDispatch();
+                sent.set(true);
+            }
+            helper.assertTrue(battle.getEnded() && active.getRaidState() == RaidState.FAILED
+                && session.failedPlayers().contains(player.getUUID()),
+                "Waiting for knockout and failed raid: ended=" + battle.getEnded() + ", state=" + active.getRaidState()
+                    + ", messages=" + battle.getShowdownMessages());
+            helper.assertTrue(battle.getShowdownMessages().stream().flatMap(String::lines)
+                .anyMatch(line -> line.startsWith("|faint|p1a:")), "The player's Pokémon must naturally faint");
+        });
+    }
+
     @GameTest(maxTicks = 400)
     public void stoppedRaidBattleFailsAndCleansUp(GameTestHelper helper) {
         verifyStoppedRaidBattle(helper, false);
