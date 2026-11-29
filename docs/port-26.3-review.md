@@ -27,6 +27,14 @@ the Asymmetric Battles 1.5.1 integration. It does not establish behavior with
 other builds or external multiplayer. A separate `:fabric:runClientGameTest`
 also passed its item/model and world-rendering checks in the sanitized checkout.
 
+The sanitized Raid Dens development JAR (SHA-256
+`713952febdfe32b85973c7c38e81ecc585a4039820d3fbc45518b3e7b1cec99a`)
+was started with Asymmetric Battles 1.5.1 and the public Cobblemon 1.8.4 audit
+JAR in a new loopback-only dedicated server; reload and shutdown succeeded.
+No players joined. The server logged 27 distinct Cobblemon brewing-recipe
+placement warnings. This smoke check did not validate raid gameplay or
+multiplayer, and it is not a binary release.
+
 ## 0.14.4 integration in progress — 28 November 2026
 
 This isolated worktree merges upstream `6d3a218e2988e13e1ed3a09dd9c2e1b0ac5f7c3c`
