@@ -28,6 +28,27 @@ import java.util.UUID;
 
 public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
     @GameTest(maxTicks = 400)
+    public void defaultRewardPouchesOpenForEveryTier(GameTestHelper helper) {
+        var player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        for (var tier : com.necro.raid.dens.common.data.raid.RaidTier.values()) {
+            player.getInventory().clearContent();
+            var pouch = ModItems.RAID_POUCH.value().getDefaultInstance();
+            pouch.set(ModComponents.TIER_COMPONENT.value(), tier);
+            pouch.set(ModComponents.FEATURE_COMPONENT.value(), "none");
+            pouch.set(ModComponents.TYPE_COMPONENT.value(), com.necro.raid.dens.common.data.raid.RaidType.NORMAL);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, pouch);
+            var result = ModItems.RAID_POUCH.value().use(helper.getLevel(), player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            helper.assertTrue(result == net.minecraft.world.InteractionResult.CONSUME, "Pouch must open for " + tier);
+            helper.assertTrue(pouch.isEmpty(), "Opened pouch must be consumed for " + tier);
+            boolean hasReward = java.util.stream.IntStream.range(0, player.getInventory().getContainerSize())
+                .anyMatch(slot -> !player.getInventory().getItem(slot).isEmpty());
+            helper.assertTrue(hasReward, "Default loot must provide at least one item for " + tier);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(maxTicks = 400)
     public void fullPcPreservesRaidRewardAndBall(GameTestHelper helper) {
         var player = helper.makeMockServerPlayerInLevel();
         player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
