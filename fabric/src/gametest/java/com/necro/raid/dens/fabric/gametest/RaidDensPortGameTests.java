@@ -28,6 +28,51 @@ import java.util.UUID;
 
 public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
     @GameTest(maxTicks = 20000)
+    public void unsuccessfulRewardClaimCanBeRetried(GameTestHelper helper) {
+        var player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        var boss = createDeterministicTestBoss("gametest_reward_retry");
+        var reward = com.cobblemon.mod.common.api.pokemon.PokemonProperties.Companion.parse("snorlax level=20").create();
+        var handler = new com.necro.raid.dens.common.raids.rewards.RewardHandler(boss, player.getUUID(), reward, true, 1.0F);
+        RaidHelper.REWARD_QUEUE.put(player.getUUID(), handler);
+        var response = new com.necro.raid.dens.common.network.packets.RewardResponsePacket(true);
+        response.handleServer(player);
+        helper.assertTrue(RaidHelper.REWARD_QUEUE.get(player.getUUID()) == handler,
+            "Attempting to claim without a Poké Ball must preserve the reward");
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
+            new ItemStack(com.cobblemon.mod.common.CobblemonItems.POKE_BALL, 1));
+        helper.succeedWhen(() -> {
+            if (RaidHelper.REWARD_QUEUE.containsKey(player.getUUID())) response.handleServer(player);
+            helper.assertTrue(!RaidHelper.REWARD_QUEUE.containsKey(player.getUUID()), "Retry must eventually claim the reward");
+            boolean stored = java.util.stream.StreamSupport.stream(
+                    com.cobblemon.mod.common.util.PlayerExtensionsKt.pc(player).spliterator(), false)
+                .anyMatch(pokemon -> pokemon.getUuid().equals(reward.getUuid()));
+            helper.assertTrue(stored, "A successful retry must store the Pokémon");
+        });
+    }
+
+    @GameTest(maxTicks = 20000)
+    public void duplicateRewardResponsesDoNotDuplicatePouches(GameTestHelper helper) {
+        var player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        var boss = createDeterministicTestBoss("gametest_duplicate_reward");
+        var handler = new com.necro.raid.dens.common.raids.rewards.RewardHandler(boss, player.getUUID(), null, true, 0);
+        RaidHelper.REWARD_QUEUE.put(player.getUUID(), handler);
+        var response = new com.necro.raid.dens.common.network.packets.RewardResponsePacket(false);
+        response.handleServer(player);
+        response.handleServer(player);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(!RaidHelper.REWARD_QUEUE.containsKey(player.getUUID()), "Reward must be removed after collection");
+            long pouches = java.util.stream.IntStream.range(0, player.getInventory().getContainerSize())
+                .mapToLong(slot -> {
+                    var stack = player.getInventory().getItem(slot);
+                    return stack.is(ModItems.RAID_POUCH) ? stack.getCount() : 0;
+                }).sum();
+            helper.assertTrue(pouches == 1, "A reward can produce only one pouch, observed " + pouches);
+        });
+    }
+
+    @GameTest(maxTicks = 20000)
     public void successfulRaidQueuesAndDeliversPokemonAndPouch(GameTestHelper helper) {
         var level = helper.getLevel();
         var player = helper.makeMockServerPlayerInLevel();
