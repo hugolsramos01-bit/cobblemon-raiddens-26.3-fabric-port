@@ -35,6 +35,11 @@ No players joined. The server logged 27 distinct Cobblemon brewing-recipe
 placement warnings. This smoke check did not validate raid gameplay or
 multiplayer, and it is not a binary release.
 
+A second standalone start, reload and shutdown included a locally built RCT
+API 26.3 candidate. With that candidate loaded, all 17 Raid Dens server
+GameTests also passed. Neither check proves battles against RCT trainers or
+two-player behavior.
+
 ## 0.14.4 integration in progress — 28 November 2026
 
 This isolated worktree merges upstream `6d3a218e2988e13e1ed3a09dd9c2e1b0ac5f7c3c`
