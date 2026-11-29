@@ -133,6 +133,7 @@ public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
         var boss = createDeterministicTestBoss("gametest_multiattack");
         boss.setBattleFormat(com.necro.raid.dens.common.data.raid.RaidBattleFormat.RAID);
         boss.setAttacksPerTurn(2);
+        boss.setMaxPlayers(2);
         var raidId = UUID.randomUUID();
         var pos = net.minecraft.world.phys.Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2, 2, 2)));
         var session = new com.necro.raid.dens.common.raids.RaidSession(player.getUUID(), raidId, boss, pos, level);
@@ -159,6 +160,17 @@ public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
             "Boss must receive its configured attack count before joining a battle");
         active.addBattle(player, battle);
         helper.assertTrue(attacks.getValue() == 1, "One active player must produce one boss attack in RAID format");
+        var slots = battle.getSide1().getActors();
+        var placeholders = slots.clone();
+        helper.assertTrue(active.hasAvailableBattleSlot(), "One of two configured player slots should remain");
+        slots[1] = new com.cobblemon.mod.common.battles.actor.PlayerBattleActor(UUID.randomUUID(), List.of());
+        helper.assertTrue(!active.hasAvailableBattleSlot(), "Two players must fill a raid configured for two");
+        boss.setMaxPlayers(-1);
+        helper.assertTrue(active.hasAvailableBattleSlot(), "Unlimited configuration must allow unused physical slots");
+        slots[2] = new com.cobblemon.mod.common.battles.actor.PlayerBattleActor(UUID.randomUUID(), List.of());
+        slots[3] = new com.cobblemon.mod.common.battles.actor.PlayerBattleActor(UUID.randomUUID(), List.of());
+        helper.assertTrue(!active.hasAvailableBattleSlot(), "A four-slot raid must reject a fifth player even when unlimited");
+        System.arraycopy(placeholders, 0, slots, 0, slots.length);
         session.stopRaid(false);
         helper.succeedWhen(() -> {
             session.tick();

@@ -180,6 +180,18 @@ public class RaidInstance {
         this.playerMap.put(player.getUUID(), new RaidPlayer(this.boss));
     }
 
+    /** Whether another challenger can enter, including the fixed raid battle slot limit. */
+    public boolean hasAvailableBattleSlot() {
+        int maximum = this.session.boss().getMaxPlayers();
+        if (this.session.boss().getBattleFormat() != RaidBattleFormat.RAID) {
+            return maximum == -1 || this.battles.size() < maximum;
+        }
+        if (this.battles.isEmpty()) return maximum == -1 || maximum > 0;
+        var actors = this.battles.getFirst().getSide1().getActors();
+        long occupied = Arrays.stream(actors).filter(actor -> !(actor instanceof DummyBattleActor)).count();
+        return occupied < actors.length && (maximum == -1 || occupied < maximum);
+    }
+
     public void addBattle(ServerPlayer player, PokemonBattle battle) {
         this.sendHealthPacket(battle);
 
