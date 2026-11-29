@@ -40,6 +40,12 @@ API 26.3 candidate. With that candidate loaded, all 17 Raid Dens server
 GameTests also passed. Neither check proves battles against RCT trainers or
 two-player behavior.
 
+A subsequent 18-test run with RCT API installed exercised the injected RCT
+actor selection with a normal trainer and one whose Pokémon has two attacks
+per turn. Both produced the expected actor classes. The test is explicitly
+skipped when RCT API is absent. It does not execute a full trainer battle or
+prove actual multiple moves in a turn.
+
 ## 0.14.4 integration in progress — 28 November 2026
 
 This isolated worktree merges upstream `6d3a218e2988e13e1ed3a09dd9c2e1b0ac5f7c3c`

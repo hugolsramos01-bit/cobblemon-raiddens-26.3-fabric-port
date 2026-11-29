@@ -27,6 +27,39 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
+    @GameTest(maxTicks = 100)
+    public void rctTrainerActorPreservesNormalAndMultiAttackCases(GameTestHelper helper) throws Exception {
+        if (!net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("rctapi")) {
+            System.out.println("[Raid Dens GameTest] SKIP RCT actor integration: rctapi is not installed");
+            helper.succeed();
+            return;
+        }
+        var player = helper.makeMockServerPlayerInLevel();
+        var bagClass = Class.forName("com.gitlab.srcmc.rctapi.api.trainer.TrainerBag");
+        var npcClass = Class.forName("com.gitlab.srcmc.rctapi.api.trainer.TrainerNPC");
+        var managerClass = Class.forName("com.gitlab.srcmc.rctapi.api.battle.BattleManager");
+        var ai = Class.forName("com.gitlab.srcmc.rctapi.api.ai.RCTBattleAI").getConstructor().newInstance();
+        var constructor = npcClass.getConstructor(com.cobblemon.mod.common.pokemon.Pokemon[].class, bagClass,
+            com.cobblemon.mod.common.api.battles.model.ai.BattleAI.class, net.minecraft.world.entity.LivingEntity.class);
+        var toActor = managerClass.getDeclaredMethod("toBattleActor", npcClass);
+        toActor.setAccessible(true);
+        var normal = com.cobblemon.mod.common.api.pokemon.PokemonProperties.Companion.parse("pikachu level=30").create();
+        var normalTrainer = constructor.newInstance(new com.cobblemon.mod.common.pokemon.Pokemon[]{normal},
+            bagClass.getConstructor().newInstance(), ai, player);
+        var normalActor = toActor.invoke(null, normalTrainer);
+        helper.assertTrue(normalActor.getClass().getName().endsWith("BattleManager$TrainerEntityBattleActor"),
+            "Ordinary RCT trainers must retain their standard battle actor");
+
+        var multi = com.cobblemon.mod.common.api.pokemon.PokemonProperties.Companion.parse("pikachu level=30").create();
+        new com.cobblemon.mod.common.api.pokemon.feature.IntSpeciesFeature("attacks_per_turn", 2).apply(multi);
+        var multiTrainer = constructor.newInstance(new com.cobblemon.mod.common.pokemon.Pokemon[]{multi},
+            bagClass.getConstructor().newInstance(), ai, player);
+        var multiActor = toActor.invoke(null, multiTrainer);
+        helper.assertTrue(multiActor.getClass().getName().endsWith("MultiAttackTrainerEntityBattleActor"),
+            "RCT trainers with a multi-attack Pokémon must receive the multi-attack actor");
+        helper.succeed();
+    }
+
     @GameTest(maxTicks = 400)
     public void raidFormatBuildsMultiAttackBossAndCleansUp(GameTestHelper helper) {
         var level = helper.getLevel();
