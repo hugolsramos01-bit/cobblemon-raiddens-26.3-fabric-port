@@ -171,6 +171,17 @@ public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
         slots[3] = new com.cobblemon.mod.common.battles.actor.PlayerBattleActor(UUID.randomUUID(), List.of());
         helper.assertTrue(!active.hasAvailableBattleSlot(), "A four-slot raid must reject a fifth player even when unlimited");
         System.arraycopy(placeholders, 0, slots, 0, slots.length);
+        var secondPlayer = helper.makeMockServerPlayerInLevel();
+        var secondActor = new com.cobblemon.mod.common.battles.actor.PlayerBattleActor(secondPlayer.getUUID(), List.of());
+        helper.assertTrue(secondActor.getEntity() == secondPlayer, "The second simulated player must be discoverable by Cobblemon");
+        session.addPlayer(secondPlayer);
+        com.necro.asymmetric.battles.common.api.AsymmetricAPI.setRaidBattleActor(secondActor, battle);
+        active.addBattle(secondPlayer, battle);
+        helper.assertTrue(attacks.getValue() == 2, "Joining a second player must increase boss attacks to two");
+        active.removePlayer(secondPlayer, battle, true);
+        helper.assertTrue(attacks.getValue() == 1, "A departing player must reduce boss attacks to one");
+        helper.assertTrue(slots[1] instanceof com.necro.asymmetric.battles.common.api.actor.DummyBattleActor,
+            "A departing player must free the battle slot");
         session.stopRaid(false);
         helper.succeedWhen(() -> {
             session.tick();

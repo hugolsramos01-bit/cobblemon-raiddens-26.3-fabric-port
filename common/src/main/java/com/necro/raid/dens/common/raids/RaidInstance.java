@@ -211,13 +211,7 @@ public class RaidInstance {
         }
 
         if (this.session().boss().getBattleFormat() == RaidBattleFormat.RAID) {
-            int attacks = (int) Arrays.stream(battle.getSide1().getActors()).filter(actor -> !(actor instanceof DummyBattleActor)).count();
-            IntSpeciesFeature feature = this.bossEntity.getPokemon().getFeature("attacks_per_turn");
-            if (feature != null) {
-                feature.setValue(attacks);
-                this.bossEntity.getPokemon().markFeatureDirty(feature);
-                this.bossEntity.getPokemon().updateAspects();
-            }
+            this.updateRaidAttackCount(battle);
         }
 
         this.runScripts(RaidTriggerType.JOIN, battle, this.battles::size);
@@ -225,6 +219,16 @@ public class RaidInstance {
 
         List<Integer> entityIds = this.getEntityIds(this.battles);
         this.session.activePlayers().forEach(p -> RaidDenNetworkMessages.RAID_HEALTH_BAR.accept(p, entityIds, true));
+    }
+
+    private void updateRaidAttackCount(PokemonBattle battle) {
+        int attacks = (int) Arrays.stream(battle.getSide1().getActors()).filter(actor -> !(actor instanceof DummyBattleActor)).count();
+        IntSpeciesFeature feature = this.bossEntity.getPokemon().getFeature("attacks_per_turn");
+        if (feature != null) {
+            feature.setValue(attacks);
+            this.bossEntity.getPokemon().markFeatureDirty(feature);
+            this.bossEntity.getPokemon().updateAspects();
+        }
     }
 
     private void applyHealthMulti() {
@@ -287,6 +291,7 @@ public class RaidInstance {
                         }
 
                         AsymmetricAPI.setRaidBattleActor(BattleParticipant.dummy().toActor(), battle, playerSlot);
+                        this.updateRaidAttackCount(battle);
 
                         for (BattleActor actor : battle.getActors()) {
                             if (!(actor instanceof AIBattleActor aiActor)) continue;
