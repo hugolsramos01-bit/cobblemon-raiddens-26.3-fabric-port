@@ -27,6 +27,66 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
+    @GameTest(maxTicks = 20000)
+    public void raidBossExecutesTwoMovesInOneTurn(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        var pos = net.minecraft.world.phys.Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2, 2, 2)));
+        player.setPos(pos.x - 1, pos.y, pos.z);
+        var party = com.cobblemon.mod.common.util.PlayerExtensionsKt.party(player);
+        party.clearParty();
+        var lead = com.cobblemon.mod.common.api.pokemon.PokemonProperties.Companion.parse("blissey level=100").create();
+        lead.getMoveSet().clear();
+        lead.getMoveSet().setMove(0, com.cobblemon.mod.common.api.moves.Moves.INSTANCE.getByNameOrDummy("splash").create());
+        lead.heal();
+        party.add(lead);
+
+        var boss = createDeterministicTestBoss("gametest_two_moves");
+        boss.setBattleFormat(com.necro.raid.dens.common.data.raid.RaidBattleFormat.RAID);
+        boss.setAttacksPerTurn(2);
+        var raidId = UUID.randomUUID();
+        var session = new com.necro.raid.dens.common.raids.RaidSession(player.getUUID(), raidId, boss, pos, level);
+        RaidHelper.ACTIVE_RAIDS.put(raidId, session);
+        session.addPlayer(player);
+        var entity = boss.getBossEntity(level, session.raidSync());
+        entity.getPokemon().getMoveSet().clear();
+        entity.getPokemon().getMoveSet().setMove(0, com.cobblemon.mod.common.api.moves.Moves.INSTANCE.getByNameOrDummy("splash").create());
+        ((com.necro.raid.dens.common.util.IRaidAccessor) entity).crd_setRaidId(raidId);
+        entity.snapTo(pos);
+        level.addFreshEntity(entity);
+        var active = new com.necro.raid.dens.common.raids.RaidInstance(session, entity, true, true);
+        session.setActiveRaid(active);
+        active.addPlayer(player);
+        var start = com.necro.raid.dens.common.raids.RaidBuilder.build(player, entity, lead.getUuid(), boss, boss);
+        if (!(start instanceof com.cobblemon.mod.common.battles.SuccessfulBattleStart success)) {
+            throw new AssertionError("Could not start multi-attack raid battle: " + start);
+        }
+        var battle = success.getBattle();
+        active.addBattle(player, battle);
+        // A single simulated player normally sets this to one. Force two to test
+        // the battle engine independently of actual multiplayer participation.
+        com.cobblemon.mod.common.api.pokemon.feature.IntSpeciesFeature attacks = entity.getPokemon().getFeature("attacks_per_turn");
+        attacks.setValue(2);
+        var sent = new java.util.concurrent.atomic.AtomicBoolean();
+        helper.succeedWhen(() -> {
+            session.tick();
+            var actor = battle.getSide1().getActors()[0];
+            if (!sent.get() && actor.getMustChoose() && actor.getRequest() != null
+                && battle.getDispatchResult().canProceed() && battle.getDispatches().isEmpty()) {
+                actor.setActionResponses(List.of(new com.cobblemon.mod.common.battles.MoveActionResponse("splash", null, null)));
+                battle.checkForInputDispatch();
+                sent.set(true);
+            }
+            long moves = battle.getShowdownMessages().stream().flatMap(String::lines)
+                .filter(line -> line.startsWith("|move|p2a:") && line.contains("|Splash|")).count();
+            helper.assertTrue(moves >= 2, "Waiting for two boss moves in a turn; observed " + moves
+                + ", turn=" + battle.getTurn() + ", messages=" + battle.getShowdownMessages());
+            helper.assertTrue(battle.getTurn() <= 2, "Both boss moves must occur before the second player choice");
+            session.stopRaid(false);
+        });
+    }
+
     @GameTest(maxTicks = 100)
     public void rctTrainerActorPreservesNormalAndMultiAttackCases(GameTestHelper helper) throws Exception {
         if (!net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("rctapi")) {

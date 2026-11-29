@@ -147,3 +147,7 @@ The battle test now waits for its setup dispatch queue to drain before sending e
 ## Client interoperability with RCT trainer (29 November 2026)
 
 A disposable Fabric client GameTest ran RCT Mod 0.19.2 beta with a local development RCT API 0.16.2, Cobblemon 1.8.4, Asymmetric Battles 1.5.1, Raid Dens 0.14.4 and GeckoLib 5.5.7. The client opened a trainer battle, submitted a move via the GUI, and reached the next turn; trainer card click, scroll and drag checks also passed. The test ran in an integrated singleplayer world, not an external server. It did not prove a complete trainer victory, raid battle, multi-attack turn, SOS or multiplayer. Mega Showdown was absent; RCT warned that several trainer teams referenced its missing held items. The local RCT API development dependency was not independently matched to the public candidate artifact in this run.
+
+## Two boss actions in one turn (29 November 2026)
+
+A server GameTest started a RAID-format battle with one mock player and explicitly set the boss's `attacks_per_turn` feature to two after the raid setup. It submitted one player action and verified two separate boss Splash actions in the first Showdown turn. All 19 required server GameTests passed with the public-candidate RCT API development JAR loaded. Because the attack count was forced after setup, this proves the battle engine executed the two actions; it does not validate how multiple players join or set the count. SOS and multiplayer remain pending.
