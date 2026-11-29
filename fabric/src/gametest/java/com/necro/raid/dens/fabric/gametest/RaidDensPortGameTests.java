@@ -27,6 +27,47 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
+    @GameTest(maxTicks = 400)
+    public void successfulRaidQueuesAndDeliversPokemonAndPouch(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        var boss = createDeterministicTestBoss("gametest_reward_delivery");
+        boss.setMaxCatches(-1);
+        boss.setCatchRate(1.0F);
+        var raidId = UUID.randomUUID();
+        var pos = net.minecraft.world.phys.Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2, 2, 2)));
+        var session = new com.necro.raid.dens.common.raids.RaidSession(player.getUUID(), raidId, boss, pos, level);
+        RaidHelper.ACTIVE_RAIDS.put(raidId, session);
+        session.addPlayer(player);
+        var entity = boss.getBossEntity(level, session.raidSync());
+        ((com.necro.raid.dens.common.util.IRaidAccessor) entity).crd_setRaidId(raidId);
+        entity.snapTo(pos);
+        level.addFreshEntity(entity);
+        var active = new com.necro.raid.dens.common.raids.RaidInstance(session, entity, true, true);
+        session.setActiveRaid(active);
+        active.addPlayer(player);
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
+            new ItemStack(com.cobblemon.mod.common.CobblemonItems.POKE_BALL, 1));
+        session.stopRaid(true);
+        var handler = RaidHelper.REWARD_QUEUE.get(player.getUUID());
+        helper.assertTrue(handler != null, "Winning a raid must queue the reward for the player");
+        helper.assertTrue(handler.givePokemonToPlayer(player).join(), "A guaranteed catch with a Poké Ball must succeed");
+        var pc = com.cobblemon.mod.common.util.PlayerExtensionsKt.pc(player);
+        var captured = java.util.stream.StreamSupport.stream(pc.spliterator(), false)
+            .filter(pokemon -> player.getUUID().toString().equals(pokemon.getOriginalTrainer()))
+            .findFirst().orElseThrow(() -> new AssertionError("Reward Pokémon with the player as original trainer was not stored in the PC"));
+        helper.assertTrue(captured.getSpecies().getName().equalsIgnoreCase("snorlax"), "Stored Pokémon must match the boss reward");
+        boolean hasBall = java.util.stream.IntStream.range(0, player.getInventory().getContainerSize())
+            .anyMatch(slot -> player.getInventory().getItem(slot).is(com.cobblemon.mod.common.CobblemonItems.POKE_BALL));
+        helper.assertTrue(!hasBall, "Capturing the reward must consume the only Poké Ball");
+        boolean hasPouch = java.util.stream.IntStream.range(0, player.getInventory().getContainerSize())
+            .anyMatch(slot -> player.getInventory().getItem(slot).is(ModItems.RAID_POUCH));
+        helper.assertTrue(hasPouch, "Winning a raid must also provide its reward pouch");
+        RaidHelper.REWARD_QUEUE.remove(player.getUUID());
+        helper.succeed();
+    }
+
     @GameTest(maxTicks = 20000)
     public void raidNaturalKnockoutFailsSession(GameTestHelper helper) {
         var level = helper.getLevel();
