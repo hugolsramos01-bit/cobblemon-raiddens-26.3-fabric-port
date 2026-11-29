@@ -214,6 +214,57 @@ public final class RaidDensResourceClientTest implements FabricClientGameTest {
                     });
                     if (!delivered) throw new AssertionError("Dedicated server did not consume pouch and deliver loot");
                     System.out.println("[Raid Dens client test] dedicated client opened a tier-one pouch and received loot");
+                    dedicated.runOnServer(server -> {
+                        var player = connection.getServerPlayer();
+                        var pc = com.cobblemon.mod.common.util.PlayerExtensionsKt.pc(player);
+                        pc.resize(1, false, pokemon -> kotlin.Unit.INSTANCE);
+                        while (pc.getFirstAvailablePosition() != null) {
+                            var pokemon = com.cobblemon.mod.common.api.pokemon.PokemonProperties.Companion.parse("pikachu level=5").create();
+                            if (!pc.add(pokemon)) throw new AssertionError("Could not fill test PC");
+                        }
+                        var boss = new com.necro.raid.dens.common.data.raid.RaidBoss();
+                        boss.setId(Identifier.parse("cobblemonraiddens_test:dedicated_reward"));
+                        var props = com.cobblemon.mod.common.api.pokemon.PokemonProperties.Companion.parse("snorlax level=20");
+                        boss.setBoss(props);
+                        boss.setReward(props);
+                        boss.setTier(com.necro.raid.dens.common.data.raid.RaidTier.TIER_ONE);
+                        boss.setType(com.necro.raid.dens.common.data.raid.RaidType.NORMAL);
+                        boss.applyDefaults();
+                        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
+                                new net.minecraft.world.item.ItemStack(com.cobblemon.mod.common.CobblemonItems.POKE_BALL));
+                        player.containerMenu.broadcastChanges();
+                        new com.necro.raid.dens.common.raids.rewards.RewardHandler(boss, player.getUUID(),
+                                props.create(), true, 1.0F).sendRewardMessage(player);
+                    });
+                    context.waitFor(client -> client.player != null
+                            && client.player.getMainHandItem().is(com.cobblemon.mod.common.CobblemonItems.POKE_BALL)
+                            && com.necro.raid.dens.common.client.gui.RaidDenGuiManager.hasQueue()
+                            && com.necro.raid.dens.common.client.gui.RaidDenGuiManager.getNext()
+                                instanceof com.necro.raid.dens.common.client.gui.screens.RaidRewardOverlay, 400);
+                    context.runOnClient(client -> com.necro.raid.dens.common.client.gui.RaidScreenComponents.ACCEPT_REWARD_BUTTON
+                            .onPress(new net.minecraft.client.input.KeyEvent(89, 89, 0)));
+                    connection.waitForServerboundPackets();
+                    context.waitFor(client -> com.necro.raid.dens.common.client.gui.RaidDenGuiManager.hasQueue()
+                            && com.necro.raid.dens.common.client.gui.RaidDenGuiManager.getNext()
+                                instanceof com.necro.raid.dens.common.client.gui.screens.RaidRewardOverlay, 400);
+                    dedicated.runOnServer(server -> {
+                        var pc = com.cobblemon.mod.common.util.PlayerExtensionsKt.pc(connection.getServerPlayer());
+                        pc.remove(pc.iterator().next());
+                    });
+                    context.runOnClient(client -> com.necro.raid.dens.common.client.gui.RaidScreenComponents.ACCEPT_REWARD_BUTTON
+                            .onPress(new net.minecraft.client.input.KeyEvent(89, 89, 0)));
+                    connection.waitForServerboundPackets();
+                    context.waitFor(client -> !com.necro.raid.dens.common.client.gui.RaidDenGuiManager.hasQueue(), 400);
+                    boolean claimed = dedicated.computeOnServer(server -> {
+                        var player = connection.getServerPlayer();
+                        var pc = com.cobblemon.mod.common.util.PlayerExtensionsKt.pc(player);
+                        return !com.necro.raid.dens.common.raids.helpers.RaidHelper.REWARD_QUEUE.containsKey(player.getUUID())
+                                && java.util.stream.StreamSupport.stream(pc.spliterator(), false)
+                                    .anyMatch(pokemon -> player.getUUID().toString().equals(pokemon.getOriginalTrainer())
+                                        && pokemon.getSpecies().getName().equalsIgnoreCase("snorlax"));
+                    });
+                    if (!claimed) throw new AssertionError("Reward was not stored after freeing PC space and retrying");
+                    System.out.println("[Raid Dens client test] full PC preserves and reopens reward choice");
                 }
             }
         } finally {

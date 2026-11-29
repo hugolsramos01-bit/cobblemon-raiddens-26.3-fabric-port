@@ -59,7 +59,12 @@ public record RewardResponsePacket(boolean catchPokemon) implements CustomPacket
     private void getPokemon(RewardHandler handler, ServerPlayer player) {
         handler.givePokemonToPlayer(player).whenCompleteAsync((result, error) -> {
             try {
-                if (error != null || !Boolean.TRUE.equals(result)) return;
+                if (error != null) return;
+                if (!Boolean.TRUE.equals(result)) {
+                    if (!player.hasDisconnected() && RaidHelper.REWARD_QUEUE.get(player.getUUID()) == handler)
+                        handler.sendRewardMessage(player);
+                    return;
+                }
                 RaidHelper.REWARD_QUEUE.remove(player.getUUID(), handler);
                 handler.raidBoss((Consumer<RaidBoss>) boss -> RaidEvents.RAID_REWARD_POST.emit(new RaidRewardPostEvent(boss, handler.itemReward(), player)), player.level().getServer());
             } finally {
