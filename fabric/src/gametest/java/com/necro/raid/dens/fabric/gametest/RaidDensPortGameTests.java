@@ -27,6 +27,39 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
+    @GameTest(maxTicks = 20000)
+    public void heldBossLootUsesReloadedTable(GameTestHelper helper) throws Exception {
+        if (!Boolean.getBoolean("raiddens.test.reloadBossLoot")) {
+            System.out.println("[Raid Dens GameTest] SKIP boss loot reload: run isolated with -Draiddens.test.reloadBossLoot=true");
+            helper.succeed();
+            return;
+        }
+        var level = helper.getLevel();
+        var server = level.getServer();
+        var player = helper.makeMockServerPlayerInLevel();
+        var pouch = ModItems.RAID_POUCH.value().getDefaultInstance();
+        var id = Identifier.fromNamespaceAndPath("cobblemonraiddens_test", "raid/marker");
+        var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, id);
+        var custom = new com.necro.raid.dens.common.data.raid.BossLootTable(true, id);
+        custom.getRandomRewards(level, pouch, player, false);
+        var field = custom.getClass().getDeclaredField("cachedLootTable");
+        field.setAccessible(true);
+        var oldTable = field.get(custom);
+        var reload = server.reloadResources(server.getPackRepository().getSelectedIds());
+        helper.succeedWhen(() -> {
+            helper.assertTrue(reload.isDone(), "Waiting for datapack reload");
+            reload.join();
+            var currentTable = server.reloadableRegistries().getLootTable(key);
+            helper.assertTrue(currentTable != oldTable, "Reload must actually replace the loot table object");
+            custom.getRandomRewards(level, pouch, player, false);
+            try {
+                helper.assertTrue(field.get(custom) == currentTable, "An already-held boss must use the reloaded loot table");
+            } catch (IllegalAccessException e) {
+                throw new AssertionError(e);
+            }
+        });
+    }
+
     @GameTest(maxTicks = 400)
     public void bossLootCanReplaceOrExtendDefaultPouch(GameTestHelper helper) throws Exception {
         var player = helper.makeMockServerPlayerInLevel();

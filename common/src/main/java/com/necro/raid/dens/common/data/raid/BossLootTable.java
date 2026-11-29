@@ -55,11 +55,11 @@ public class BossLootTable {
 
     public List<ItemStack> getRandomRewards(ServerLevel level, ItemStack itemStack, Player player, boolean applyBonus) {
         if (this.lootTable == null) return new ArrayList<>();
-        if (this.cachedLootTable == null) {
-            this.cachedLootTable = level.getServer().reloadableRegistries().getLootTable(
-                ResourceKey.create(Registries.LOOT_TABLE, this.lootTable)
-            );
-        }
+        // The reloadable registry replaces table instances on /reload. A boss
+        // retained by an active raid must not keep using its old instance.
+        this.cachedLootTable = level.getServer().reloadableRegistries().getLootTable(
+            ResourceKey.create(Registries.LOOT_TABLE, this.lootTable)
+        );
         return this.cachedLootTable.getRandomItems(
             new LootParams.Builder(level)
                 .withParameter(RaidLootContexts.RAID_POUCH, itemStack)
