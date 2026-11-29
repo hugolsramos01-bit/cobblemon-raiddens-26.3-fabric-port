@@ -27,6 +27,39 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
+    @GameTest(maxTicks = 400)
+    public void fullPcPreservesRaidRewardAndBall(GameTestHelper helper) {
+        var player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        var pc = com.cobblemon.mod.common.util.PlayerExtensionsKt.pc(player);
+        pc.resize(1, false, pokemon -> kotlin.Unit.INSTANCE);
+        while (pc.getFirstAvailablePosition() != null) {
+            var pokemon = com.cobblemon.mod.common.api.pokemon.PokemonProperties.Companion.parse("pikachu level=5").create();
+            if (!pc.add(pokemon)) throw new AssertionError("Could not fill the test PC");
+        }
+        var boss = createDeterministicTestBoss("gametest_full_pc");
+        var reward = com.cobblemon.mod.common.api.pokemon.PokemonProperties.Companion.parse("snorlax level=20").create();
+        var handler = new com.necro.raid.dens.common.raids.rewards.RewardHandler(boss, player.getUUID(), reward, true, 1.0F);
+        RaidHelper.REWARD_QUEUE.put(player.getUUID(), handler);
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
+            new ItemStack(com.cobblemon.mod.common.CobblemonItems.POKE_BALL, 1));
+        player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new ItemStack(ModItems.CATCHING_CHARM));
+        boolean claimed = handler.givePokemonToPlayer(player).join();
+        helper.assertTrue(!claimed, "A full PC must prevent a claim instead of losing the Pokémon");
+        helper.assertTrue(player.getMainHandItem().is(com.cobblemon.mod.common.CobblemonItems.POKE_BALL),
+            "A full PC must not consume the Poké Ball");
+        helper.assertTrue(player.getOffhandItem().is(ModItems.CATCHING_CHARM),
+            "A full PC must not consume the catching charm");
+        helper.assertTrue(RaidHelper.REWARD_QUEUE.get(player.getUUID()) == handler,
+            "A full PC must preserve the queued reward");
+        pc.remove(pc.iterator().next());
+        helper.assertTrue(handler.givePokemonToPlayer(player).join(), "The reward must be claimable after freeing a slot");
+        helper.assertTrue(java.util.stream.StreamSupport.stream(pc.spliterator(), false)
+            .anyMatch(pokemon -> pokemon.getUuid().equals(reward.getUuid())), "Retry must store the reward Pokémon");
+        RaidHelper.REWARD_QUEUE.remove(player.getUUID());
+        helper.succeed();
+    }
+
     @GameTest(maxTicks = 20000)
     public void unsuccessfulRewardClaimCanBeRetried(GameTestHelper helper) {
         var player = helper.makeMockServerPlayerInLevel();

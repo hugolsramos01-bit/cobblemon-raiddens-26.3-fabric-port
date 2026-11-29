@@ -89,6 +89,11 @@ public class RewardHandler {
                     player.sendOverlayMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.reward.reward_not_pokeball"));
                     return false;
                 }
+                var pc = PlayerExtensionsKt.pc(player);
+                if (pc.getFirstAvailablePosition() == null) {
+                    player.sendOverlayMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.reward.pc_full"));
+                    return false;
+                }
                 success = this.checkCatchingCharm(player);
                 if (success) {
                     if (!RaidEvents.REWARD_POKEMON.postWithResult(new RewardPokemonEvent(player, this.pokemonReward))) return false;
@@ -96,7 +101,10 @@ public class RewardHandler {
                     this.pokemonReward.setCaughtBall(pokeBallItem.getPokeBall());
                     this.pokemonReward.setOriginalTrainer(this.playerUUID);
                     this.pokemonReward.refreshOriginalTrainer();
-                    PlayerExtensionsKt.pc(player).add(this.pokemonReward);
+                    if (!pc.add(this.pokemonReward)) {
+                        player.sendOverlayMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.reward.pc_full"));
+                        return false;
+                    }
                     player.getMainHandItem().consume(1, player);
                     RaidDenCriteriaTriggers.triggerRaidShiny(player, this.pokemonReward);
                     player.sendOverlayMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.reward.reward_pokemon"));

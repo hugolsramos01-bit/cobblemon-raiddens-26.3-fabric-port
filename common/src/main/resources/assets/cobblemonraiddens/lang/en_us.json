@@ -142,6 +142,7 @@
     "message.cobblemonraiddens.reward.failed_catch_rate": "The Pokemon broke free!",
     "message.cobblemonraiddens.reward.reward_item": "You have received the reward!",
     "message.cobblemonraiddens.reward.reward_not_pokeball": "You need to hold a Pokeball to claim the Pokemon.",
+    "message.cobblemonraiddens.reward.pc_full": "Your PC is full. Free a slot to claim your Pokémon.",
     "message.cobblemonraiddens.reward.reward_pokemon": "You have received the Pokemon!",
     "screen.cobblemonraiddens.adventure.title": "Choose Your Path",
     "screen.cobblemonraiddens.raid.title": "Raid In Progress",
