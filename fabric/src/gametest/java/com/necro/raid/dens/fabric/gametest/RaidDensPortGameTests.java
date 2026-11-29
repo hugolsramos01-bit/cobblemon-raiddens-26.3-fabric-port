@@ -41,17 +41,41 @@ public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
         var id = Identifier.fromNamespaceAndPath("cobblemonraiddens_test", "raid/marker");
         var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, id);
         var custom = new com.necro.raid.dens.common.data.raid.BossLootTable(true, id);
-        custom.getRandomRewards(level, pouch, player, false);
+        var before = custom.getRandomRewards(level, pouch, player, false);
+        helper.assertTrue(before.size() == 1 && before.getFirst().is(net.minecraft.world.item.Items.DIAMOND),
+            "Original test loot table must yield a diamond");
         var field = custom.getClass().getDeclaredField("cachedLootTable");
         field.setAccessible(true);
         var oldTable = field.get(custom);
-        var reload = server.reloadResources(server.getPackRepository().getSelectedIds());
+        var resource = getClass().getClassLoader().getResource("data/cobblemonraiddens_test/loot_table/raid/marker.json");
+        if (resource == null || !resource.getProtocol().equals("file")) {
+            throw new AssertionError("Isolated reload test requires a writable build resource, not a packaged JAR");
+        }
+        var resourcePath = java.nio.file.Path.of(resource.toURI());
+        if (!resourcePath.toAbsolutePath().normalize().toString().replace('\\', '/').contains("/build/resources/")) {
+            throw new AssertionError("Refusing to modify a test resource outside the Gradle build directory: " + resourcePath);
+        }
+        byte[] original = java.nio.file.Files.readAllBytes(resourcePath);
+        java.nio.file.Files.writeString(resourcePath,
+            "{\"type\":\"minecraft:chest\",\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:gold_ingot\"}]}]}");
+        java.util.concurrent.CompletableFuture<Void> reload;
+        try {
+            reload = server.reloadResources(server.getPackRepository().getSelectedIds()).whenComplete((unused, error) -> {
+                try { java.nio.file.Files.write(resourcePath, original); }
+                catch (java.io.IOException restoreError) { throw new java.io.UncheckedIOException(restoreError); }
+            });
+        } catch (RuntimeException | Error failure) {
+            java.nio.file.Files.write(resourcePath, original);
+            throw failure;
+        }
         helper.succeedWhen(() -> {
             helper.assertTrue(reload.isDone(), "Waiting for datapack reload");
             reload.join();
             var currentTable = server.reloadableRegistries().getLootTable(key);
             helper.assertTrue(currentTable != oldTable, "Reload must actually replace the loot table object");
-            custom.getRandomRewards(level, pouch, player, false);
+            var after = custom.getRandomRewards(level, pouch, player, false);
+            helper.assertTrue(after.size() == 1 && after.getFirst().is(net.minecraft.world.item.Items.GOLD_INGOT),
+                "The already-held boss must yield the updated gold reward after reload");
             try {
                 helper.assertTrue(field.get(custom) == currentTable, "An already-held boss must use the reloaded loot table");
             } catch (IllegalAccessException e) {
