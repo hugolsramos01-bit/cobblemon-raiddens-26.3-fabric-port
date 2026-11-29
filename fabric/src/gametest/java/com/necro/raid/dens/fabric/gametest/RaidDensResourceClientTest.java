@@ -89,6 +89,37 @@ public final class RaidDensResourceClientTest implements FabricClientGameTest {
             context.takeScreenshot("raid-items-inventory-renderfix3");
             context.runOnClient(client -> client.gui.setScreen(null));
             System.out.println("[Raid Dens client test] all eight items translated and ten models baked; shard 0/50/100 stages, hotbar, hand and inventory rendered");
+            server.runOnServer(mc -> {
+                var player = world.getConnection().getServerPlayer();
+                player.getInventory().clearContent();
+                var pouch = com.necro.raid.dens.common.items.ModItems.RAID_POUCH.value().getDefaultInstance();
+                pouch.set(com.necro.raid.dens.common.components.ModComponents.TIER_COMPONENT.value(),
+                        com.necro.raid.dens.common.data.raid.RaidTier.TIER_ONE);
+                pouch.set(com.necro.raid.dens.common.components.ModComponents.FEATURE_COMPONENT.value(), "none");
+                pouch.set(com.necro.raid.dens.common.components.ModComponents.TYPE_COMPONENT.value(),
+                        com.necro.raid.dens.common.data.raid.RaidType.NORMAL);
+                player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, pouch);
+                player.containerMenu.broadcastChanges();
+            });
+            context.waitFor(client -> client.player != null && client.player.getMainHandItem()
+                    .is(com.necro.raid.dens.common.items.ModItems.RAID_POUCH), 400);
+            context.runOnClient(client -> {
+                if (!client.gameMode.useItem(client.player, net.minecraft.world.InteractionHand.MAIN_HAND).consumesAction())
+                    throw new AssertionError("The client could not use the raid pouch");
+            });
+            world.getConnection().waitForServerboundPackets();
+            context.waitFor(client -> client.player != null && !client.player.getMainHandItem()
+                    .is(com.necro.raid.dens.common.items.ModItems.RAID_POUCH), 400);
+            boolean serverReceivedReward = server.computeOnServer(mc -> {
+                var player = world.getConnection().getServerPlayer();
+                return java.util.stream.IntStream.range(0, player.getInventory().getContainerSize())
+                        .anyMatch(slot -> !player.getInventory().getItem(slot).isEmpty()
+                                && !player.getInventory().getItem(slot).is(com.necro.raid.dens.common.items.ModItems.RAID_POUCH))
+                        && java.util.stream.IntStream.range(0, player.getInventory().getContainerSize())
+                                .noneMatch(slot -> player.getInventory().getItem(slot).is(com.necro.raid.dens.common.items.ModItems.RAID_POUCH));
+            });
+            if (!serverReceivedReward) throw new AssertionError("Pouch was consumed without giving an item on the server");
+            System.out.println("[Raid Dens client test] client used a tier-one pouch; server consumed it and delivered loot");
             server.runCommand("gamemode spectator @a");
             if (Boolean.getBoolean("raidDens.verifyAdventure")) {
                 String[] templates = {"ice_cave", "sky_pillar", "mesa_peak", "power_plant_upper", "team_rocket_hq", "rgs/kanto_league"};
