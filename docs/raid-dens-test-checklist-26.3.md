@@ -72,6 +72,8 @@ Deixar pendente até ser possível abrir o mundo para outro jogador; os casos ab
 
 ## P2 — Distribuição e servidor dedicado
 
+- **Progresso em 29/11/2026:** um servidor Fabric isolado, fora do Gradle, iniciou com Cobblemon 1.8.4, Asymmetric Battles 1.5.1, Raid Dens 0.14.4 e RCT API, recarregou dados e encerrou normalmente. A última execução independente usou o JAR SHA-256 `6f4b29e441706aaab46d73b72f7179fa927221f89007bb1f86e552b448bf71ad`, que inclui a correção de recarga de tabelas de boss. Nenhum cliente se conectou. O cliente GameTest abriu uma bolsa de nível 1 em servidor integrado, o que não substitui a conexão a um dedicado. Detalhes em [port-26.3-review.md](port-26.3-review.md).
+
 - [ ] Instalar o JAR e dependências numa instância Fabric limpa, fora do Gradle; iniciar cliente e servidor dedicado.
 - [ ] Entrar no servidor dedicado com cliente limpo e comparar as versões/dependências exigidas.
 - [ ] Criar mundo novo no servidor dedicado e deixar chunks com den gerar naturalmente.

@@ -11,9 +11,13 @@ The port targets Minecraft 26.3, Fabric and Cobblemon 1.8.4. It requires compati
 
 Related projects: [Cobblemon 1.8.4 / Fabric 26.3 candidate](https://github.com/hugolsramos01-bit/cobblemon-26.3-fabric-port/tree/fabric/26.3-cobblemon-1.8.4), [Asymmetric Battles 26.3 port](https://github.com/hugolsramos01-bit/asymmetric-battles-26.3-port), [RCT API 26.3 source port](https://github.com/hugolsramos01-bit/rctapi-26.3-fabric-port), [original Asymmetric Battles API](https://github.com/necro50n3/asymmetric-battles-api), and [original Raid Dens](https://github.com/necro50n3/cobblemon-raiddens). The original projects' links are for attribution, not compatible 26.3 downloads.
 
-Automated server and client tests cover selected raid data, rendering and gameplay paths. A two-player raid, including shared boss health, disconnects and rewards, remains to be validated. The [test checklist](docs/raid-dens-test-checklist-26.3.md) records individual scenarios and their status.
+## Current status
 
-This repository is a work in progress. The 0.14.4 integration and Asymmetric Battles 1.5.1 have passed the existing automated server suite; the new SOS and multi-attack behavior, rewards, and multiplayer still need focused validation. See the [port review](docs/port-26.3-review.md) and [test checklist](docs/raid-dens-test-checklist-26.3.md) for current coverage and gaps.
+This is a source-first development candidate, not a finished release. The automated checks cover selected raid battles, shared damage and shield scripts, a boss executing two actions in a turn, reward delivery and trainer ownership, default pouches for all seven tiers, and a client opening a tier-one pouch in singleplayer. A dedicated server with the port and its dependencies has started, reloaded data and stopped cleanly outside Gradle.
+
+**Still open:** a raid with two real players, join and disconnect behavior over the network, SOS integration, a complete player-driven victory and reward flow, and a clean client connecting to a dedicated server. Some multi-player cases have only been exercised with simulated server-side players. The latest loot-table reload fix has also passed a standalone server startup and reload check, without a player connected.
+
+See the [port review](docs/port-26.3-review.md) for exact versions and test limitations, and the [test checklist](docs/raid-dens-test-checklist-26.3.md) for scenarios awaiting validation. No binary release is published in this repository.
 
 Pokemon's raid dens have finally made their way to Cobblemon! Face the MIGHTY raid Pokemon in an epic battle just like in the main series.
 
