@@ -91,6 +91,8 @@ loom.runs.named('gameTest') {
 }
 
 loom.runs.named('clientGameTest') {
+    if (providers.gradleProperty('verifyDedicated').isPresent())
+        vmArg '-DraidDens.verifyDedicated=true'
     if (providers.gradleProperty('verificationMods').isPresent())
         vmArg '-Dfabric.addMods=' + providers.gradleProperty('verificationMods').get()
     vmArg '-DraidDens.verifyAdventure=' + providers.gradleProperty('verifyAdventure').getOrElse('false')

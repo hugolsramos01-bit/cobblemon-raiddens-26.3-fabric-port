@@ -162,6 +162,62 @@ public final class RaidDensResourceClientTest implements FabricClientGameTest {
                 }
             }
         }
+        if (Boolean.getBoolean("raidDens.verifyDedicated")) verifyDedicatedPouch(context);
         System.out.println("[Raid Dens client test] world rendering completed");
+    }
+
+    private static void verifyDedicatedPouch(ClientGameTestContext context) {
+        var properties = new java.util.Properties();
+        properties.setProperty("online-mode", "false");
+        properties.setProperty("server-ip", "127.0.0.1");
+        properties.setProperty("max-players", "1");
+        properties.setProperty("level-name", "raid-dedicated-test-" + java.util.UUID.randomUUID());
+        try (var socket = new java.net.ServerSocket(0, 1, java.net.InetAddress.getLoopbackAddress())) {
+            properties.setProperty("server-port", Integer.toString(socket.getLocalPort()));
+        } catch (java.io.IOException e) {
+            throw new AssertionError("Could not reserve dedicated test port", e);
+        }
+        try {
+            try (var dedicated = context.worldBuilder().createServer(properties)) {
+                DedicatedServerTestBridge.activeServer = dedicated.computeOnServer(server -> server);
+                try (var connection = dedicated.connect()) {
+                    context.waitFor(client -> client.player != null && client.level != null, 400);
+                    dedicated.runOnServer(server -> {
+                        var player = connection.getServerPlayer();
+                        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                        player.getInventory().clearContent();
+                        var pouch = com.necro.raid.dens.common.items.ModItems.RAID_POUCH.value().getDefaultInstance();
+                        pouch.set(com.necro.raid.dens.common.components.ModComponents.TIER_COMPONENT.value(),
+                                com.necro.raid.dens.common.data.raid.RaidTier.TIER_ONE);
+                        pouch.set(com.necro.raid.dens.common.components.ModComponents.FEATURE_COMPONENT.value(), "none");
+                        pouch.set(com.necro.raid.dens.common.components.ModComponents.TYPE_COMPONENT.value(),
+                                com.necro.raid.dens.common.data.raid.RaidType.NORMAL);
+                        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, pouch);
+                        player.containerMenu.broadcastChanges();
+                    });
+                    context.waitFor(client -> client.player != null && client.player.getMainHandItem()
+                            .is(com.necro.raid.dens.common.items.ModItems.RAID_POUCH), 400);
+                    context.runOnClient(client -> {
+                        if (!client.gameMode.useItem(client.player, net.minecraft.world.InteractionHand.MAIN_HAND).consumesAction())
+                            throw new AssertionError("Dedicated client could not use the raid pouch");
+                    });
+                    connection.waitForServerboundPackets();
+                    context.waitFor(client -> client.player != null && !client.player.getMainHandItem()
+                            .is(com.necro.raid.dens.common.items.ModItems.RAID_POUCH), 400);
+                    boolean delivered = dedicated.computeOnServer(server -> {
+                        var inventory = connection.getServerPlayer().getInventory();
+                        return java.util.stream.IntStream.range(0, inventory.getContainerSize())
+                                .anyMatch(i -> !inventory.getItem(i).isEmpty()
+                                        && !inventory.getItem(i).is(com.necro.raid.dens.common.items.ModItems.RAID_POUCH))
+                                && java.util.stream.IntStream.range(0, inventory.getContainerSize())
+                                        .noneMatch(i -> inventory.getItem(i).is(com.necro.raid.dens.common.items.ModItems.RAID_POUCH));
+                    });
+                    if (!delivered) throw new AssertionError("Dedicated server did not consume pouch and deliver loot");
+                    System.out.println("[Raid Dens client test] dedicated client opened a tier-one pouch and received loot");
+                }
+            }
+        } finally {
+            DedicatedServerTestBridge.activeServer = null;
+        }
     }
 }

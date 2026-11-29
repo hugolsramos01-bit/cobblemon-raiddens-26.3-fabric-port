@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "name": "Cobblemon Raid Dens Game Tests",
   "environment": "*",
+  "mixins": ["raiddens-test.mixins.json"],
   "entrypoints": {
     "fabric-client-gametest": [
       "com.necro.raid.dens.fabric.gametest.RaidDensResourceClientTest"
