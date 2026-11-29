@@ -191,3 +191,7 @@ The JAR `516a2a93d62ae888fa58843c73163548edddd73361c904eb950387e88634d4a0` was s
 ## Default raid pouch opening (29 November 2026)
 
 An isolated server GameTest opened a default pouch for each of the seven raid tiers with a mock survival player. Each pouch was consumed and produced at least one inventory item from the installed generated tier loot tables. This tests one random draw per tier and does not establish drop probabilities, verify every item, boss-specific tables, cancellation or inventory-full behavior, or exercise a real client. The full 26-test suite above predates this additional test.
+
+## Boss-specific pouch tables (29 November 2026)
+
+An isolated server GameTest supplied a deterministic test datapack loot table containing one diamond and invoked the pouch reward-list logic for a test boss. With `replace=true`, the result was exactly the custom diamond; with `replace=false`, the result included both default tier-one rewards and the diamond. The test passed. It exercises the list-building method directly, not asynchronous boss lookup, actual opening via a client, or every boss table. `BossLootTable` caches a `LootTable`; how a boss already held by an active session behaves across a datapack reload still needs a dedicated regression test. The full 26-test suite above predates this additional test.

@@ -28,6 +28,35 @@ import java.util.UUID;
 
 public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
     @GameTest(maxTicks = 400)
+    public void bossLootCanReplaceOrExtendDefaultPouch(GameTestHelper helper) throws Exception {
+        var player = helper.makeMockServerPlayerInLevel();
+        var pouch = ModItems.RAID_POUCH.value().getDefaultInstance();
+        var tier = com.necro.raid.dens.common.data.raid.RaidTier.TIER_ONE;
+        pouch.set(ModComponents.TIER_COMPONENT.value(), tier);
+        pouch.set(ModComponents.FEATURE_COMPONENT.value(), "none");
+        pouch.set(ModComponents.TYPE_COMPONENT.value(), com.necro.raid.dens.common.data.raid.RaidType.NORMAL);
+        var boss = createDeterministicTestBoss("gametest_custom_loot");
+        var id = Identifier.fromNamespaceAndPath("cobblemonraiddens_test", "raid/marker");
+        var method = com.necro.raid.dens.common.items.item.RaidPouchItem.class.getDeclaredMethod("getRewardItems",
+            ItemStack.class, com.necro.raid.dens.common.data.raid.RaidBoss.class,
+            com.necro.raid.dens.common.data.raid.RaidTier.class, net.minecraft.server.level.ServerLevel.class,
+            net.minecraft.world.entity.player.Player.class, boolean.class);
+        method.setAccessible(true);
+        var pouchItem = ModItems.RAID_POUCH.value();
+        boss.setLootTable(new com.necro.raid.dens.common.data.raid.BossLootTable(true, id));
+        @SuppressWarnings("unchecked")
+        var replacement = (List<ItemStack>) method.invoke(pouchItem, pouch, boss, tier, helper.getLevel(), player, false);
+        helper.assertTrue(replacement.size() == 1 && replacement.getFirst().is(net.minecraft.world.item.Items.DIAMOND),
+            "Replacement loot must contain exactly the custom diamond");
+        boss.setLootTable(new com.necro.raid.dens.common.data.raid.BossLootTable(false, id));
+        @SuppressWarnings("unchecked")
+        var additive = (List<ItemStack>) method.invoke(pouchItem, pouch, boss, tier, helper.getLevel(), player, false);
+        helper.assertTrue(additive.size() > 1 && additive.stream().anyMatch(item -> item.is(net.minecraft.world.item.Items.DIAMOND)),
+            "Additive loot must retain default rewards and include the custom diamond");
+        helper.succeed();
+    }
+
+    @GameTest(maxTicks = 400)
     public void defaultRewardPouchesOpenForEveryTier(GameTestHelper helper) {
         var player = helper.makeMockServerPlayerInLevel();
         player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
