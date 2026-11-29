@@ -29,6 +29,15 @@ import java.util.UUID;
 public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
     @GameTest(maxTicks = 400)
     public void stoppedRaidBattleFailsAndCleansUp(GameTestHelper helper) {
+        verifyStoppedRaidBattle(helper, false);
+    }
+
+    @GameTest(maxTicks = 400)
+    public void stoppedSharedRaidProcessesLateParticipant(GameTestHelper helper) {
+        verifyStoppedRaidBattle(helper, true);
+    }
+
+    private void verifyStoppedRaidBattle(GameTestHelper helper, boolean shared) {
         var level = helper.getLevel();
         var player = helper.makeMockServerPlayerInLevel();
         player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
@@ -38,6 +47,7 @@ public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
         party.add(lead);
         var boss = createDeterministicTestBoss("gametest_stopped_battle");
         boss.setLives(1);
+        if (shared) boss.setBattleFormat(com.necro.raid.dens.common.data.raid.RaidBattleFormat.RAID);
         var raidId = UUID.randomUUID();
         var pos = net.minecraft.world.phys.Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2, 2, 2)));
         var session = new com.necro.raid.dens.common.raids.RaidSession(player.getUUID(), raidId, boss, pos, level);
@@ -56,11 +66,24 @@ public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
         }
         var battle = success.getBattle();
         active.addBattle(player, battle);
+        net.minecraft.server.level.ServerPlayer secondPlayer = null;
+        if (shared) {
+            secondPlayer = helper.makeMockServerPlayerInLevel();
+            var actor = new com.cobblemon.mod.common.battles.actor.PlayerBattleActor(secondPlayer.getUUID(), List.of());
+            helper.assertTrue(actor.getEntity() == secondPlayer, "Late player must be discoverable");
+            session.addPlayer(secondPlayer);
+            com.necro.asymmetric.battles.common.api.AsymmetricAPI.setRaidBattleActor(actor, battle);
+            active.addBattle(secondPlayer, battle);
+        }
+        var latePlayer = secondPlayer;
         battle.stop();
         helper.succeedWhen(() -> {
             session.tick();
             helper.assertTrue(active.getRaidState() == RaidState.FAILED,
                 "A stopped battle with no winner and one life must fail its active raid, got " + active.getRaidState());
+            helper.assertTrue(session.failedPlayers().contains(player.getUUID()), "Original player must be marked failed");
+            if (latePlayer != null) helper.assertTrue(session.failedPlayers().contains(latePlayer.getUUID()),
+                "Late participant must be marked failed when the shared battle ends");
         });
     }
 
