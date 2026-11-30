@@ -180,6 +180,8 @@ public final class RaidDensResourceClientTest implements FabricClientGameTest {
         try {
             try (var dedicated = context.worldBuilder().createServer(properties)) {
                 DedicatedServerTestBridge.activeServer = dedicated.computeOnServer(server -> server);
+                var playerId = new java.util.concurrent.atomic.AtomicReference<java.util.UUID>();
+                var originalOverlay = new java.util.concurrent.atomic.AtomicReference<Object>();
                 try (var connection = dedicated.connect()) {
                     context.waitFor(client -> client.player != null && client.level != null, 400);
                     dedicated.runOnServer(server -> {
@@ -265,6 +267,47 @@ public final class RaidDensResourceClientTest implements FabricClientGameTest {
                     });
                     if (!claimed) throw new AssertionError("Reward was not stored after freeing PC space and retrying");
                     System.out.println("[Raid Dens client test] full PC preserves and reopens reward choice");
+                    dedicated.runOnServer(server -> {
+                        var player = connection.getServerPlayer();
+                        playerId.set(player.getUUID());
+                        player.getInventory().clearContent();
+                        var boss = new com.necro.raid.dens.common.data.raid.RaidBoss();
+                        boss.setId(Identifier.parse("cobblemonraiddens_test:reconnect_reward"));
+                        var props = com.cobblemon.mod.common.api.pokemon.PokemonProperties.Companion.parse("snorlax level=20");
+                        boss.setBoss(props);
+                        boss.setReward(props);
+                        boss.setTier(com.necro.raid.dens.common.data.raid.RaidTier.TIER_ONE);
+                        boss.setType(com.necro.raid.dens.common.data.raid.RaidType.NORMAL);
+                        boss.applyDefaults();
+                        new com.necro.raid.dens.common.raids.rewards.RewardHandler(boss, player.getUUID(),
+                                props.create(), true, 1.0F).sendRewardMessage(player);
+                    });
+                    context.waitFor(client -> com.necro.raid.dens.common.client.gui.RaidDenGuiManager.hasQueue(), 400);
+                    originalOverlay.set(context.computeOnClient(client -> com.necro.raid.dens.common.client.gui.RaidDenGuiManager.getNext()));
+                }
+                try (var reconnect = dedicated.connect()) {
+                    var id = dedicated.computeOnServer(server -> reconnect.getServerPlayer().getUUID());
+                    if (!id.equals(playerId.get())) throw new AssertionError("Reconnect changed player identity");
+                    context.waitFor(client -> client.player != null && com.necro.raid.dens.common.client.gui.RaidDenGuiManager.hasQueue(), 400);
+                    context.waitTicks(40);
+                    long count = context.computeOnClient(client -> com.necro.raid.dens.common.client.gui.RaidDenGuiManager.PRIORITY_QUEUE.stream()
+                            .filter(overlay -> overlay instanceof com.necro.raid.dens.common.client.gui.screens.RaidRewardOverlay).count());
+                    if (count != 1) throw new AssertionError("Reconnect duplicated the pending reward overlay: " + count);
+                    boolean resent = context.computeOnClient(client -> com.necro.raid.dens.common.client.gui.RaidDenGuiManager.getNext() != originalOverlay.get());
+                    if (!resent) throw new AssertionError("Reconnect retained a stale overlay instead of receiving a fresh reward message");
+                    context.runOnClient(client -> com.necro.raid.dens.common.client.gui.RaidScreenComponents.DENY_REWARD_BUTTON
+                            .onPress(new net.minecraft.client.input.KeyEvent(78, 78, 0)));
+                    reconnect.waitForServerboundPackets();
+                    context.waitFor(client -> !com.necro.raid.dens.common.client.gui.RaidDenGuiManager.hasQueue(), 400);
+                    boolean rewardClaimed = dedicated.computeOnServer(server -> {
+                        var player = reconnect.getServerPlayer();
+                        var inventory = player.getInventory();
+                        return !com.necro.raid.dens.common.raids.helpers.RaidHelper.REWARD_QUEUE.containsKey(player.getUUID())
+                                && java.util.stream.IntStream.range(0, inventory.getContainerSize())
+                                    .anyMatch(i -> inventory.getItem(i).is(com.necro.raid.dens.common.items.ModItems.RAID_POUCH));
+                    });
+                    if (!rewardClaimed) throw new AssertionError("Pending reward was not claimable after reconnect");
+                    System.out.println("[Raid Dens client test] pending reward restored once and claimed after reconnect");
                 }
             }
         } finally {
