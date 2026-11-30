@@ -219,3 +219,7 @@ A dedicated-client GameTest reproduced that accepting a reward with a full PC cl
 ## Pending reward reconnect (30 November 2026)
 
 The dedicated-client GameTest now leaves a reward pending, disconnects, reconnects as the same player, verifies that a fresh reward overlay is shown exactly once, and claims the item-only reward. It verifies that the queue is cleared and a new pouch is delivered. The opt-in client test passed in Fabric's local dedicated development harness. This does not test a server restart, persisted reward deserialization, authenticated accounts, an external launcher installation or multiplayer.
+
+## Reward queue save tracking (30 November 2026)
+
+An isolated GameTest reproduced that enqueuing a reward did not mark `RaidHelper` saved data dirty. Claims also removed rewards without marking the saved data dirty. After an earlier save, that could leave disk state stale: a new pending reward might not be written, or a claimed reward might remain in the saved queue. Enqueuing and successful removal now mark the saved data dirty. The isolated test checks both dirty flags and the serialized queue before and after claiming; it passed after the fix. A standard server run reported 30 required tests passing, with the reward-persistence and boss-loot-reload isolation cases explicitly skipped (28 executed); both isolated cases have been run separately. A real server restart and recovery from disk remain unverified. Local JAR SHA-256: `fdc487707af4e85d34d89b44de2c820407b4a05e8a536925f874ab1570f736e9`.

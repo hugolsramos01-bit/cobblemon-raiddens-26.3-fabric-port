@@ -37,6 +37,10 @@ public class RaidHelper extends SavedData {
     public static final Map<UUID, RequestHandler> REQUEST_QUEUE = new HashMap<>();
     public static final Map<UUID, RewardHandler> REWARD_QUEUE = new HashMap<>();
 
+    public static void markRewardsDirty() {
+        if (INSTANCE != null) INSTANCE.setDirty();
+    }
+
     private final Map<UUID, Set<UUID>> CLEARED_RAIDS = new HashMap<>();
     private final Map<UUID, RaidState> RAID_CLOSE_QUEUE = new HashMap<>();
     private final Map<UUID, Map<Identifier, RaidSyncContext>> RAID_SYNC = new HashMap<>();

@@ -28,6 +28,41 @@ import java.util.UUID;
 
 public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
     @GameTest(maxTicks = 20000)
+    public void rewardQueueMutationsMarkSavedDataDirty(GameTestHelper helper) {
+        if (!Boolean.getBoolean("raiddens.test.rewardPersistence")) {
+            System.out.println("[Raid Dens GameTest] SKIP reward persistence: run isolated with -Draiddens.test.rewardPersistence=true");
+            helper.succeed();
+            return;
+        }
+        var previous = RaidHelper.INSTANCE;
+        var isolated = RaidHelper.create();
+        RaidHelper.INSTANCE = isolated;
+        var player = helper.makeMockServerPlayerInLevel();
+        var boss = createDeterministicTestBoss("gametest_persistence");
+        var handler = new com.necro.raid.dens.common.raids.rewards.RewardHandler(boss, player.getUUID(), null, true, 0);
+        isolated.setDirty(false);
+        handler.sendRewardMessage(player);
+        if (!isolated.isDirty()) {
+            RaidHelper.REWARD_QUEUE.remove(player.getUUID());
+            RaidHelper.INSTANCE = previous;
+            throw new AssertionError("Adding a reward must mark saved data dirty");
+        }
+        helper.assertTrue(isolated.save(new net.minecraft.nbt.CompoundTag(), helper.getLevel().registryAccess())
+            .getListOrEmpty("reward_queue").size() == 1, "Saved data must contain the pending reward");
+        isolated.setDirty(false);
+        new com.necro.raid.dens.common.network.packets.RewardResponsePacket(false).handleServer(player);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(!RaidHelper.REWARD_QUEUE.containsKey(player.getUUID()), "Waiting for the reward claim");
+            boolean dirty = isolated.isDirty();
+            boolean empty = isolated.save(new net.minecraft.nbt.CompoundTag(), helper.getLevel().registryAccess())
+                .getListOrEmpty("reward_queue").isEmpty();
+            RaidHelper.INSTANCE = previous;
+            helper.assertTrue(dirty, "Removing a claimed reward must mark saved data dirty");
+            helper.assertTrue(empty, "Saved data must no longer contain the claimed reward");
+        });
+    }
+
+    @GameTest(maxTicks = 20000)
     public void heldBossLootUsesReloadedTable(GameTestHelper helper) throws Exception {
         if (!Boolean.getBoolean("raiddens.test.reloadBossLoot")) {
             System.out.println("[Raid Dens GameTest] SKIP boss loot reload: run isolated with -Draiddens.test.reloadBossLoot=true");

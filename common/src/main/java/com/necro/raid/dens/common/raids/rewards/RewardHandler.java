@@ -74,6 +74,7 @@ public class RewardHandler {
             String speciesName = ((TranslatableContents) boss.getDisplaySpecies().getTranslatedName().getContents()).getKey();
             RaidDenNetworkMessages.REWARD_PACKET.accept(player, this.catchRate, speciesName);
             RaidHelper.REWARD_QUEUE.put(player.getUUID(), this);
+            RaidHelper.markRewardsDirty();
         }, player.level().getServer());
     }
 

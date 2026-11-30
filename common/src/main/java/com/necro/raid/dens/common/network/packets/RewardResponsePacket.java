@@ -65,7 +65,7 @@ public record RewardResponsePacket(boolean catchPokemon) implements CustomPacket
                         handler.sendRewardMessage(player);
                     return;
                 }
-                RaidHelper.REWARD_QUEUE.remove(player.getUUID(), handler);
+                if (RaidHelper.REWARD_QUEUE.remove(player.getUUID(), handler)) RaidHelper.markRewardsDirty();
                 handler.raidBoss((Consumer<RaidBoss>) boss -> RaidEvents.RAID_REWARD_POST.emit(new RaidRewardPostEvent(boss, handler.itemReward(), player)), player.level().getServer());
             } finally {
                 CLAIMS_IN_PROGRESS.remove(player.getUUID());
@@ -78,7 +78,7 @@ public record RewardResponsePacket(boolean catchPokemon) implements CustomPacket
             try {
                 if (error != null || !Boolean.TRUE.equals(result)) return;
                 if (handler.itemReward()) player.sendOverlayMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.reward.reward_item"));
-                RaidHelper.REWARD_QUEUE.remove(player.getUUID(), handler);
+                if (RaidHelper.REWARD_QUEUE.remove(player.getUUID(), handler)) RaidHelper.markRewardsDirty();
                 handler.raidBoss((Consumer<RaidBoss>) boss -> RaidEvents.RAID_REWARD_POST.emit(new RaidRewardPostEvent(boss, handler.itemReward(), player)), player.level().getServer());
             } finally {
                 CLAIMS_IN_PROGRESS.remove(player.getUUID());
