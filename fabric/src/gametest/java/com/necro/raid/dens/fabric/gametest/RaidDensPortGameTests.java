@@ -28,6 +28,48 @@ import java.util.UUID;
 
 public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
     @GameTest(maxTicks = 20000)
+    public void serializedRewardReloadsAndCanBeClaimed(GameTestHelper helper) {
+        if (!Boolean.getBoolean("raiddens.test.rewardPersistence")) {
+            System.out.println("[Raid Dens GameTest] SKIP reward reload: run isolated with -Draiddens.test.rewardPersistence=true");
+            helper.succeed();
+            return;
+        }
+        var player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        var registry = com.necro.raid.dens.common.registry.CustomRaidRegistries.RAID_REGISTRY;
+        if (registry.getAll().isEmpty()) throw new AssertionError("No registered boss for persistence test");
+        var bossFuture = registry.requestRaidBoss(registry.getAll().getFirst());
+        var originalQueue = new java.util.HashMap<>(RaidHelper.REWARD_QUEUE);
+        var stage = new java.util.concurrent.atomic.AtomicInteger();
+        var rewardId = new java.util.concurrent.atomic.AtomicReference<UUID>();
+        helper.succeedWhen(() -> {
+            if (stage.get() == 0) {
+                helper.assertTrue(bossFuture.isDone(), "Waiting for the registered raid boss");
+                var boss = bossFuture.join().orElseThrow(() -> new AssertionError("Registered boss did not load"));
+                var reward = com.cobblemon.mod.common.api.pokemon.PokemonProperties.Companion.parse("snorlax level=20").create();
+                rewardId.set(reward.getUuid());
+                var handler = new com.necro.raid.dens.common.raids.rewards.RewardHandler(boss, player.getUUID(), reward, true, 1.0F);
+                RaidHelper.REWARD_QUEUE.put(player.getUUID(), handler);
+                var saved = RaidHelper.INSTANCE.save(new net.minecraft.nbt.CompoundTag(), helper.getLevel().registryAccess());
+                RaidHelper.load(saved, helper.getLevel().registryAccess());
+                helper.assertTrue(RaidHelper.REWARD_QUEUE.containsKey(player.getUUID()), "Saved reward did not reload");
+                player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
+                    new ItemStack(com.cobblemon.mod.common.CobblemonItems.POKE_BALL));
+                new com.necro.raid.dens.common.network.packets.RewardResponsePacket(true).handleServer(player);
+                stage.set(1);
+            }
+            helper.assertTrue(!RaidHelper.REWARD_QUEUE.containsKey(player.getUUID()), "Waiting for restored reward claim");
+            boolean stored = java.util.stream.StreamSupport.stream(
+                    com.cobblemon.mod.common.util.PlayerExtensionsKt.pc(player).spliterator(), false)
+                .anyMatch(pokemon -> pokemon.getUuid().equals(rewardId.get())
+                    && player.getUUID().toString().equals(pokemon.getOriginalTrainer()));
+            RaidHelper.REWARD_QUEUE.clear();
+            RaidHelper.REWARD_QUEUE.putAll(originalQueue);
+            helper.assertTrue(stored, "Restored reward must be stored with the correct trainer");
+        });
+    }
+
+    @GameTest(maxTicks = 20000)
     public void rewardQueueMutationsMarkSavedDataDirty(GameTestHelper helper) {
         if (!Boolean.getBoolean("raiddens.test.rewardPersistence")) {
             System.out.println("[Raid Dens GameTest] SKIP reward persistence: run isolated with -Draiddens.test.rewardPersistence=true");
