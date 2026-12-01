@@ -28,17 +28,66 @@ import java.util.UUID;
 
 public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
     @GameTest(maxTicks = 100)
+    public void acceptanceAfterRaidClosedRefundsKey(GameTestHelper helper) {
+        var host = helper.makeMockServerPlayerInLevel();
+        var guest = helper.makeMockServerPlayerInLevel();
+        helper.setBlock(0, 1, 0, ModBlocks.RAID_CRYSTAL_BLOCK.value().defaultBlockState());
+        var crystal = (RaidCrystalBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(new BlockPos(0, 1, 0)));
+        RaidHelper.initRequest(host, crystal);
+        RaidHelper.addRequest(host, guest);
+        var key = new ItemStack(net.minecraft.world.item.Items.DIAMOND);
+        guest.getInventory().clearContent();
+        com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.addToQueue(guest, key, crystal.getUuid());
+        try {
+            new com.necro.raid.dens.common.network.packets.RequestResponsePacket(true, guest.getName().getString()).handleServer(host);
+            helper.assertTrue(!com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.isInQueue(guest), "Closed raid must release the request");
+            helper.assertTrue(guest.getInventory().contains(key), "Closed raid must return the key");
+            helper.assertTrue(RaidHelper.getRequest(host).getPlayer(guest.getName().getString()) == null,
+                "Closed raid must remove its stale host reference");
+        } finally {
+            com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.removeFromQueue(guest, false);
+            RaidHelper.removeRequests(host.getUUID());
+        }
+        helper.succeed();
+    }
+
+    @GameTest(maxTicks = 100)
+    public void staleHostResponseDoesNotCancelNewRequest(GameTestHelper helper) {
+        var host = helper.makeMockServerPlayerInLevel();
+        var guest = helper.makeMockServerPlayerInLevel();
+        var state = ModBlocks.RAID_CRYSTAL_BLOCK.value().defaultBlockState();
+        helper.setBlock(0, 1, 0, state);
+        var crystal = (RaidCrystalBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(new BlockPos(0, 1, 0)));
+        RaidHelper.initRequest(host, crystal);
+        RaidHelper.addRequest(host, guest);
+        var key = new ItemStack(net.minecraft.world.item.Items.DIAMOND);
+        guest.getInventory().clearContent();
+        com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.addToQueue(guest, key, UUID.randomUUID());
+        try {
+            new com.necro.raid.dens.common.network.packets.RequestResponsePacket(false, guest.getName().getString()).handleServer(host);
+            helper.assertTrue(com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.isInQueue(guest),
+                "A stale host must not cancel a request for a different raid");
+            helper.assertTrue(!guest.getInventory().contains(key), "A stale host must not refund a different request");
+        } finally {
+            com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.removeFromQueue(guest, false);
+            RaidHelper.removeRequests(host.getUUID());
+        }
+        helper.succeed();
+    }
+
+    @GameTest(maxTicks = 100)
     public void joinRefundDropsKeyWhenInventoryFull(GameTestHelper helper) {
         var player = helper.makeMockServerPlayerInLevel();
+        player.snapTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1, 2, 1))));
         var inventory = player.getInventory();
         for (int i = 0; i < inventory.getContainerSize(); i++)
             inventory.setItem(i, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 64));
-        var key = new ItemStack(net.minecraft.world.item.Items.DIAMOND);
+        var key = new ItemStack(net.minecraft.world.item.Items.NETHER_STAR);
         var request = new com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.JoinRequest(player, key);
         request.refundItem();
         request.refundItem();
         var drops = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
-            player.getBoundingBox().inflate(4), entity -> entity.getItem().is(net.minecraft.world.item.Items.DIAMOND));
+            player.getBoundingBox().inflate(4), entity -> entity.getItem().is(net.minecraft.world.item.Items.NETHER_STAR));
         helper.assertTrue(drops.size() == 1 && drops.getFirst().getItem().getCount() == 1,
             "A full inventory must drop the refunded key exactly once");
         drops.forEach(net.minecraft.world.entity.Entity::discard);

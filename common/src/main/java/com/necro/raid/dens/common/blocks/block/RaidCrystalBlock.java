@@ -176,7 +176,7 @@ public class RaidCrystalBlock extends BaseEntityBlock {
             return false;
         }
 
-        RaidJoinHelper.addToQueue(player, player.hasInfiniteMaterials() ? null : key);
+        RaidJoinHelper.addToQueue(player, player.hasInfiniteMaterials() ? null : key, blockEntity.getUuid());
         RaidHelper.addRequest(raidHost, player);
         RaidDenNetworkMessages.REQUEST_PACKET.accept(raidHost, player.getName().getString());
         return true;

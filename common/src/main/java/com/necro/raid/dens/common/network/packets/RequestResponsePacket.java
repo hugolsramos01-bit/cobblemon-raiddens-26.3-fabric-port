@@ -47,11 +47,24 @@ public record RequestResponsePacket(boolean accept, String player) implements Cu
         Player player = handler.getPlayer(this.player);
         if (player == null) return;
         RaidCrystalBlockEntity blockEntity = handler.getBlockEntity();
+        if (!RaidJoinHelper.isQueuedFor(player, blockEntity.getUuid())) {
+            handler.removePlayer(player);
+            host.sendOverlayMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.raid.request_time_out"));
+            return;
+        }
         if (this.accept) this.acceptRequest(host, player, blockEntity);
         else this.denyRequest(host, player);
     }
 
     private void acceptRequest(ServerPlayer host, Player player, RaidCrystalBlockEntity blockEntity) {
+        RaidRegion region = RaidRegionHelper.getRegion(blockEntity.getUuid());
+        var raid = RaidHelper.ACTIVE_RAIDS.get(blockEntity.getUuid());
+        if (region == null || raid == null) {
+            RaidJoinHelper.removeFromQueue(player, true);
+            RaidHelper.getRequest(host).removePlayer(player);
+            host.sendOverlayMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.raid.request_time_out"));
+            return;
+        }
         if (blockEntity.isFull()) {
             host.sendOverlayMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.raid.lobby_is_full"));
             return;
@@ -64,19 +77,19 @@ public record RequestResponsePacket(boolean accept, String player) implements Cu
         boolean success = RaidEvents.RAID_JOIN.postWithResult(new RaidJoinEvent((ServerPlayer) player, false, blockEntity.getRaidBoss()));
         if (!success) return;
 
-        RaidRegion region = RaidRegionHelper.getRegion(blockEntity.getUuid());
-
         if (region != null && RaidJoinHelper.isInQueue(player) && !RaidJoinHelper.isParticipating(player, false)) {
             assert player.level().getServer() != null;
             RaidJoinHelper.removeFromQueue(player, false);
             if (!RaidJoinHelper.addParticipant(player, blockEntity.getUuid(), false, true)) return;
 
-            RaidHelper.ACTIVE_RAIDS.get(blockEntity.getUuid()).addPlayer((ServerPlayer) player);
+            raid.addPlayer((ServerPlayer) player);
+            RaidHelper.getRequest(host).removePlayer(player);
             RaidUtils.teleportPlayerToRaid((ServerPlayer) player, player.level().getServer(), region);
             blockEntity.syncAspects((ServerPlayer) player);
         }
         else {
-            RaidJoinHelper.removeFromQueue(player, false);
+            RaidJoinHelper.removeFromQueue(player, true);
+            RaidHelper.getRequest(host).removePlayer(player);
             host.sendOverlayMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.raid.request_time_out"));
         }
     }

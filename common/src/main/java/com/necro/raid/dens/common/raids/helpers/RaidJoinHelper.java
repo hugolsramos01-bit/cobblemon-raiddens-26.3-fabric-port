@@ -18,7 +18,16 @@ public class RaidJoinHelper {
     }
 
     public static void addToQueue(Player player, @Nullable ItemStack key) {
-        JOIN_QUEUE.put(player, new JoinRequest(player, key));
+        addToQueue(player, key, null);
+    }
+
+    public static void addToQueue(Player player, @Nullable ItemStack key, @Nullable UUID raid) {
+        JOIN_QUEUE.put(player, new JoinRequest(player, key, raid));
+    }
+
+    public static boolean isQueuedFor(Player player, UUID raid) {
+        JoinRequest request = JOIN_QUEUE.get(player);
+        return request != null && raid.equals(request.raid);
     }
 
     public static void removeFromQueue(Player player, boolean refund) {
@@ -98,10 +107,16 @@ public class RaidJoinHelper {
     public static class JoinRequest {
         private final Player player;
         private ItemStack itemStack;
+        private final @Nullable UUID raid;
         private int tick;
 
         public JoinRequest(Player player, @Nullable ItemStack itemStack) {
+            this(player, itemStack, null);
+        }
+
+        public JoinRequest(Player player, @Nullable ItemStack itemStack, @Nullable UUID raid) {
             this.player = player;
+            this.raid = raid;
             if (itemStack == null) this.itemStack = null;
             else {
                 this.itemStack = itemStack.copy();
