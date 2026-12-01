@@ -73,8 +73,10 @@ public class RaidAdminCommands {
                     .then(Commands.argument("player", EntityArgument.player())
                         .executes(context -> forceClear(EntityArgument.getPlayer(context, "player")))
                     )
-                    .requires(CommandSourceStack::isPlayer)
-                    .executes(context -> forceClear(context.getSource().getPlayer())),
+                    .executes(context -> {
+                        ServerPlayer player = context.getSource().getPlayer();
+                        return player == null ? 0 : forceClear(player);
+                    }),
                 FORCE_CLEAR, true
             ))
             .then(PermissionUtilsKt.permission(

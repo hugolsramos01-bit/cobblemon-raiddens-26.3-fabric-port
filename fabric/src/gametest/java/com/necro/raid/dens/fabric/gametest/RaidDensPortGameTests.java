@@ -27,6 +27,25 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
+    @GameTest(maxTicks = 100)
+    public void forceClearCommandAllowsConsoleTarget(GameTestHelper helper) throws Exception {
+        var server = helper.getLevel().getServer();
+        var root = server.getCommands().getDispatcher().getRoot();
+        var crd = root.getChild("crd");
+        var forceClear = crd.getChild("forceclear");
+        var console = server.createCommandSourceStack();
+        helper.assertTrue(forceClear.canUse(console),
+            "Console must be able to access forceclear when specifying a player");
+        helper.assertTrue(forceClear.getChild("player").canUse(console),
+            "Console must be able to access the player argument");
+        helper.assertTrue(server.getCommands().getDispatcher().execute("crd forceclear", console) == 0,
+            "Console without a target must safely report no action");
+        var player = helper.makeMockServerPlayerInLevel();
+        helper.assertTrue(!forceClear.canUse(player.createCommandSourceStack()),
+            "An ordinary player must not gain access to forceclear");
+        helper.succeed();
+    }
+
     @GameTest(maxTicks = 20000)
     public void serializedRewardReloadsAndCanBeClaimed(GameTestHelper helper) {
         if (!Boolean.getBoolean("raiddens.test.rewardPersistence")) {
