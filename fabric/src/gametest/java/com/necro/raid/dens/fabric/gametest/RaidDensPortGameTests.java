@@ -28,6 +28,46 @@ import java.util.UUID;
 
 public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
     @GameTest(maxTicks = 100)
+    public void serializedJoinDenialRefundsOnlyOnce(GameTestHelper helper) {
+        var host = helper.makeMockServerPlayerInLevel();
+        var guest = helper.makeMockServerPlayerInLevel();
+        helper.setBlock(0, 1, 0, ModBlocks.RAID_CRYSTAL_BLOCK.value().defaultBlockState());
+        var crystal = (RaidCrystalBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(new BlockPos(0, 1, 0)));
+        RaidHelper.initRequest(host, crystal);
+        RaidHelper.addRequest(host, guest);
+        var key = new ItemStack(net.minecraft.world.item.Items.DIAMOND);
+        guest.getInventory().clearContent();
+        com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.addToQueue(guest, key, crystal.getUuid());
+        var id = com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.getRequestId(guest);
+        var first = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        var second = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        try {
+            new com.necro.raid.dens.common.network.packets.RequestPacket(guest.getName().getString(), id).write(first);
+            var request = com.necro.raid.dens.common.network.packets.RequestPacket.read(first);
+            new com.necro.raid.dens.common.network.packets.RequestResponsePacket(false, request.player(), request.requestId()).write(second);
+            var response = com.necro.raid.dens.common.network.packets.RequestResponsePacket.read(second);
+            response.handleServer(host);
+            response.handleServer(host);
+            helper.assertTrue(!com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.isInQueue(guest),
+                "Denied request must leave the queue");
+            int count = 0;
+            for (int i = 0; i < guest.getInventory().getContainerSize(); i++) {
+                var stack = guest.getInventory().getItem(i);
+                if (stack.is(net.minecraft.world.item.Items.DIAMOND)) count += stack.getCount();
+            }
+            helper.assertTrue(count == 1, "Denial must return exactly one key, including on replay");
+            helper.assertTrue(RaidHelper.getRequest(host).getPlayer(guest.getName().getString()) == null,
+                "Denied request must leave the host's pending list");
+        } finally {
+            first.release();
+            second.release();
+            com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.removeFromQueue(guest, false);
+            RaidHelper.removeRequests(host.getUUID());
+        }
+        helper.succeed();
+    }
+
+    @GameTest(maxTicks = 100)
     public void requestPacketCodecsPreserveRequestIdentity(GameTestHelper helper) {
         var id = UUID.randomUUID();
         var outbound = new com.necro.raid.dens.common.network.packets.RequestPacket("TestPlayer", id);
