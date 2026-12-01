@@ -27,6 +27,44 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
+    @GameTest(maxTicks = 400)
+    public void forceClearStopsActiveBattle(GameTestHelper helper) throws Exception {
+        var level = helper.getLevel();
+        var player = helper.makeMockServerPlayerInLevel();
+        var party = com.cobblemon.mod.common.util.PlayerExtensionsKt.party(player);
+        party.clearParty();
+        var lead = com.cobblemon.mod.common.api.pokemon.PokemonProperties.Companion.parse("pikachu level=30").create();
+        party.add(lead);
+        var boss = createDeterministicTestBoss("gametest_forceclear");
+        boss.setBattleFormat(com.necro.raid.dens.common.data.raid.RaidBattleFormat.RAID);
+        var raidId = UUID.randomUUID();
+        var pos = net.minecraft.world.phys.Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2, 2, 2)));
+        var session = new com.necro.raid.dens.common.raids.RaidSession(player.getUUID(), raidId, boss, pos, level);
+        RaidHelper.ACTIVE_RAIDS.put(raidId, session);
+        session.addPlayer(player);
+        com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.addParticipant(player, raidId, true, false);
+        var entity = boss.getBossEntity(level, session.raidSync());
+        ((com.necro.raid.dens.common.util.IRaidAccessor) entity).crd_setRaidId(raidId);
+        entity.snapTo(pos);
+        level.addFreshEntity(entity);
+        var active = new com.necro.raid.dens.common.raids.RaidInstance(session, entity, true, false);
+        session.setActiveRaid(active);
+        active.addPlayer(player);
+        var start = com.necro.raid.dens.common.raids.RaidBuilder.build(player, entity, lead.getUuid(), boss, boss);
+        if (!(start instanceof com.cobblemon.mod.common.battles.SuccessfulBattleStart success))
+            throw new AssertionError("Could not start raid battle: " + start);
+        var battle = success.getBattle();
+        active.addBattle(player, battle);
+        var source = level.getServer().createCommandSourceStack().withEntity(player);
+        int result = level.getServer().getCommands().getDispatcher().execute("crd forceclear", source);
+        helper.assertTrue(result == 1, "Force-clear must accept an active participant");
+        helper.assertTrue(active.getRaidState() == RaidState.SUCCESS && battle.getEnded(),
+            "Force-clear must finish the instance successfully and stop its battle");
+        session.stopRaid(false);
+        helper.assertTrue(!RaidHelper.ACTIVE_RAIDS.containsKey(raidId), "Test session must be cleaned up");
+        helper.succeed();
+    }
+
     @GameTest(maxTicks = 100)
     public void forceClearCommandAllowsConsoleTarget(GameTestHelper helper) throws Exception {
         var server = helper.getLevel().getServer();
