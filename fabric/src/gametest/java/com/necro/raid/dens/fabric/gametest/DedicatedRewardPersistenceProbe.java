@@ -20,7 +20,45 @@ public final class DedicatedRewardPersistenceProbe implements ModInitializer {
         if (mode.equals("off")) return;
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             try {
-                if (mode.equals("close-write")) {
+                if (mode.equals("crystal-close")) {
+                    var level = server.overworld();
+                    if (com.necro.raid.dens.common.dimensions.ModDimensions.getRaidDimension(server) == null)
+                        throw new AssertionError("Raid dimension is missing");
+                    var config = com.necro.raid.dens.common.CobblemonRaidDens.CONFIG;
+                    boolean previous = config.max_clears_include_fails;
+                    try {
+                        config.max_clears_include_fails = false;
+                        var states = new com.necro.raid.dens.common.raids.RaidState[]{
+                            com.necro.raid.dens.common.raids.RaidState.FAILED,
+                            com.necro.raid.dens.common.raids.RaidState.SUCCESS};
+                        for (int i = 0; i < states.length; i++) {
+                            var pos = new net.minecraft.core.BlockPos(i, 120, 0);
+                            var old = level.getBlockState(pos);
+                            var state = com.necro.raid.dens.common.blocks.ModBlocks.RAID_CRYSTAL_BLOCK.value().defaultBlockState()
+                                .setValue(com.necro.raid.dens.common.blocks.block.RaidCrystalBlock.IS_NATURAL, false)
+                                .setValue(com.necro.raid.dens.common.blocks.block.RaidCrystalBlock.CAN_RESET, false)
+                                .setValue(com.necro.raid.dens.common.blocks.block.RaidCrystalBlock.ACTIVE, false);
+                            try {
+                                level.setBlock(pos, state, 3);
+                                var crystal = (com.necro.raid.dens.common.blocks.entity.RaidCrystalBlockEntity) level.getBlockEntity(pos);
+                                var raidId = crystal.getUuid();
+                                var boss = new com.necro.raid.dens.common.data.raid.RaidBoss();
+                                var pokemon = PokemonProperties.Companion.parse("snorlax level=20");
+                                boss.setBoss(pokemon);
+                                boss.setReward(pokemon);
+                                boss.setTier(com.necro.raid.dens.common.data.raid.RaidTier.TIER_THREE);
+                                boss.setType(com.necro.raid.dens.common.data.raid.RaidType.NORMAL);
+                                boss.applyDefaults();
+                                RaidHelper.ACTIVE_RAIDS.put(raidId, new com.necro.raid.dens.common.raids.RaidSession(null, raidId, boss));
+                                RaidHelper.closeRaid(raidId, states[i], level);
+                                crystal.tick(level, pos, state);
+                                if (RaidHelper.hasRaidState(raidId) || crystal.getClears() != (i == 0 ? 0 : 1))
+                                    throw new AssertionError("Crystal did not apply " + states[i]);
+                            } finally { level.setBlock(pos, old, 3); }
+                        }
+                    } finally { config.max_clears_include_fails = previous; }
+                    System.out.println("[CLOSE-PROBE] CRYSTAL_OK");
+                } else if (mode.equals("close-write")) {
                     if (RaidHelper.hasRaidState(RAID)) throw new AssertionError("Close fixture already exists");
                     var ids = CustomRaidRegistries.RAID_REGISTRY.getAll();
                     if (ids.isEmpty()) throw new AssertionError("No raid boss was registered");
