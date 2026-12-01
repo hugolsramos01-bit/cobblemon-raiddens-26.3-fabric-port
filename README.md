@@ -13,9 +13,9 @@ Related projects: [Cobblemon 1.8.4 / Fabric 26.3 candidate](https://github.com/h
 
 ## Current status
 
-This is a source-first development candidate, not a finished release. The automated checks cover selected raid battles, shared damage and shield scripts, a boss executing two actions in a turn, reward delivery and trainer ownership, default pouches for all seven tiers, and a client opening a tier-one pouch in singleplayer. A dedicated server with the port and its dependencies has started, reloaded data and stopped cleanly outside Gradle.
+This is a source-first development candidate, not a finished release. Automated checks cover selected raid battles, shared damage and shield scripts, reward delivery and trainer ownership, and default pouches for all seven tiers. An automated client has used a pouch and retried a reward on a local dedicated test server. A separate dedicated server outside Gradle has tested startup, clean-restart persistence of synthetic pending rewards and raid closures, crystal close processing, and natural crystal generation with accelerated rates.
 
-**Still open:** a raid with two real players, join and disconnect behavior over the network, SOS integration, a complete player-driven victory and reward flow, and a clean client connecting to a dedicated server. Some multi-player cases have only been exercised with simulated server-side players. The latest loot-table reload fix has also passed a standalone server startup and reload check, without a player connected.
+**Still open:** a raid with two real players, join and disconnect behavior over the network, SOS integration, a complete player-driven victory and reward flow, and a clean client connecting to a dedicated server. Some multiplayer cases have only been exercised with simulated server-side players. The standalone tests did not connect a player; they do not replace an end-to-end raid or visual checks. The tested build remains experimental and is not a published binary release.
 
 See the [port review](docs/port-26.3-review.md) for exact versions and test limitations, and the [test checklist](docs/raid-dens-test-checklist-26.3.md) for scenarios awaiting validation. No binary release is published in this repository.
 
