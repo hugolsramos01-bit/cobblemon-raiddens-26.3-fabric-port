@@ -28,6 +28,47 @@ import java.util.UUID;
 
 public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
     @GameTest(maxTicks = 100)
+    public void joinRefundDropsKeyWhenInventoryFull(GameTestHelper helper) {
+        var player = helper.makeMockServerPlayerInLevel();
+        var inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++)
+            inventory.setItem(i, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 64));
+        var key = new ItemStack(net.minecraft.world.item.Items.DIAMOND);
+        var request = new com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.JoinRequest(player, key);
+        request.refundItem();
+        request.refundItem();
+        var drops = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+            player.getBoundingBox().inflate(4), entity -> entity.getItem().is(net.minecraft.world.item.Items.DIAMOND));
+        helper.assertTrue(drops.size() == 1 && drops.getFirst().getItem().getCount() == 1,
+            "A full inventory must drop the refunded key exactly once");
+        drops.forEach(net.minecraft.world.entity.Entity::discard);
+        helper.succeed();
+    }
+
+    @GameTest(maxTicks = 100)
+    public void expiredJoinRequestRefundsKey(GameTestHelper helper) throws Exception {
+        var player = helper.makeMockServerPlayerInLevel();
+        player.getInventory().clearContent();
+        var key = new ItemStack(net.minecraft.world.item.Items.DIAMOND);
+        com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.addToQueue(player, key);
+        try {
+            var field = com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.class.getDeclaredField("JOIN_QUEUE");
+            field.setAccessible(true);
+            @SuppressWarnings("unchecked")
+            var queue = (java.util.Map<net.minecraft.world.entity.player.Player,
+                com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.JoinRequest>) field.get(null);
+            var request = queue.get(player);
+            for (int i = 0; i < 1200; i++) helper.assertTrue(request.tick(), "Request expired too early");
+            com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.serverTick();
+            helper.assertTrue(!com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.isInQueue(player), "Expired request must leave the queue");
+            helper.assertTrue(player.getInventory().contains(key), "Expired request must return the consumed key");
+        } finally {
+            com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.removeFromQueue(player, false);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(maxTicks = 100)
     public void closedRaidQueueMarksSavedDataDirty(GameTestHelper helper) {
         var previous = RaidHelper.INSTANCE;
         var isolated = RaidHelper.create();

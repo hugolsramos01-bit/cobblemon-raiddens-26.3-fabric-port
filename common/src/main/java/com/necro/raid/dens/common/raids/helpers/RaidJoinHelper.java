@@ -97,7 +97,7 @@ public class RaidJoinHelper {
 
     public static class JoinRequest {
         private final Player player;
-        private final ItemStack itemStack;
+        private ItemStack itemStack;
         private int tick;
 
         public JoinRequest(Player player, @Nullable ItemStack itemStack) {
@@ -111,11 +111,14 @@ public class RaidJoinHelper {
         }
 
         public void refundItem() {
-            if (this.itemStack != null) player.addItem(this.itemStack);
+            if (this.itemStack == null) return;
+            player.getInventory().placeItemBackInInventory(this.itemStack, net.minecraft.util.Prediction.SERVER_ONLY);
+            this.itemStack = null;
         }
 
         public boolean tick() {
             if (++this.tick > 1200) {
+                this.refundItem();
                 this.player.sendOverlayMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.raid.request_time_out"));
                 return false;
             }
