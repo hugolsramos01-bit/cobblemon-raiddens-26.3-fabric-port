@@ -28,6 +28,41 @@ import java.util.UUID;
 
 public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
     @GameTest(maxTicks = 400)
+    public void forceClearClosesStartedSession(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = helper.makeMockServerPlayerInLevel();
+        var boss = createDeterministicTestBoss("gametest_forceclear_session");
+        var raidId = UUID.randomUUID();
+        var pos = net.minecraft.world.phys.Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2, 2, 2)));
+        var session = new com.necro.raid.dens.common.raids.RaidSession(player.getUUID(), raidId, boss, pos, level);
+        RaidHelper.ACTIVE_RAIDS.put(raidId, session);
+        session.addPlayer(player);
+        com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.addParticipant(player, raidId, true, false);
+        session.start(level.getServer());
+        var invoked = new java.util.concurrent.atomic.AtomicBoolean();
+        helper.succeedWhen(() -> {
+            session.tick();
+            if (!invoked.get()) {
+                var active = session.getActive();
+                helper.assertTrue(active != null, "Waiting for the scheduled boss instance");
+                try {
+                    int result = level.getServer().getCommands().getDispatcher().execute(
+                        "crd forceclear", level.getServer().createCommandSourceStack().withEntity(player));
+                    helper.assertTrue(result == 1, "Force-clear must accept the active participant");
+                    invoked.set(true);
+                } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+                    throw new AssertionError("Command failed", e);
+                }
+            }
+            helper.assertTrue(session.isFinished(), "Session must finish after the instance ends");
+            helper.assertTrue(session.getRaidState() == RaidState.SUCCESS, "Session must finish successfully");
+            helper.assertTrue(!RaidHelper.ACTIVE_RAIDS.containsKey(raidId), "Completed raid must leave active registry");
+            helper.assertTrue(com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.getParticipant(player) == null,
+                "Completed raid must release its participant");
+        });
+    }
+
+    @GameTest(maxTicks = 400)
     public void forceClearStopsActiveBattle(GameTestHelper helper) throws Exception {
         var level = helper.getLevel();
         var player = helper.makeMockServerPlayerInLevel();
