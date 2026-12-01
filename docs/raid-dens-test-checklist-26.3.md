@@ -75,7 +75,7 @@ Deixar pendente até ser possível abrir o mundo para outro jogador; os casos ab
 
 ## P2 — Distribuição e servidor dedicado
 
-- **Progresso até 30/11/2026:** um servidor Fabric isolado, fora do Gradle, iniciou com Cobblemon 1.8.4, Asymmetric Battles 1.5.1, Raid Dens 0.14.4 e RCT API. O JAR mais recente testado nesse servidor é o `1d870ef9e036aa86973e375490911abd50af5da3c6919a91080d5db0263b430b`. Nenhum cliente real se conectou. Um cliente automatizado usou uma bolsa e interagiu com recompensas em um dedicado local do ambiente de testes, com autenticação offline. Detalhes em [port-26.3-review.md](port-26.3-review.md).
+- **Progresso até 30/11/2026:** um servidor Fabric isolado, fora do Gradle, iniciou com Cobblemon 1.8.4, Asymmetric Battles 1.5.1, Raid Dens 0.14.4 e RCT API. O JAR mais recente testado na inicialização desse servidor é o `5b80f6557b7985be39a83cbe42740a34de3e101de9639be8dd060ce776e4000c`; os cenários de persistência e geração acima usaram o JAR anterior, `1d870ef9e036aa86973e375490911abd50af5da3c6919a91080d5db0263b430b`. Nenhum cliente real se conectou. Um cliente automatizado usou uma bolsa e interagiu com recompensas em um dedicado local do ambiente de testes, com autenticação offline. Detalhes em [port-26.3-review.md](port-26.3-review.md).
 
 - [ ] Instalar o JAR e dependências numa instância Fabric limpa, fora do Gradle; iniciar cliente e servidor dedicado.
 - [ ] Entrar no servidor dedicado com cliente limpo e comparar as versões/dependências exigidas.
