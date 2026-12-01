@@ -55,8 +55,8 @@ public class NetworkMessages {
             NetworkMessages.sendPacketToPlayer(player, new ConfigSyncPacket());
         RaidDenNetworkMessages.JOIN_RAID = (player, isJoining) ->
             NetworkMessages.sendPacketToPlayer(player, new JoinRaidPacket(isJoining));
-        RaidDenNetworkMessages.REQUEST_PACKET = (player, name) ->
-            NetworkMessages.sendPacketToPlayer(player, new RequestPacket(name));
+        RaidDenNetworkMessages.REQUEST_PACKET = (player, name, requestId) ->
+            NetworkMessages.sendPacketToPlayer(player, new RequestPacket(name, requestId));
         RaidDenNetworkMessages.REWARD_PACKET = (player, catchRate, pokemon) ->
             NetworkMessages.sendPacketToPlayer(player, new RewardPacket(catchRate, pokemon));
         RaidDenNetworkMessages.RAID_ASPECT = (player, entity) ->
@@ -75,8 +75,8 @@ public class NetworkMessages {
         RaidDenNetworkMessages.RAID_CHALLENGE = (pokemonEntity, pokemon) ->
             NetworkMessages.sendPacketToServer(new RaidChallengePacket(pokemonEntity.getId(), pokemon.getUuid(), BattleFormat.Companion.getGEN_9_SINGLES()));
         RaidDenNetworkMessages.LEAVE_RAID = () -> NetworkMessages.sendPacketToServer(new LeaveRaidPacket());
-        RaidDenNetworkMessages.REQUEST_RESPONSE = (accept, player) ->
-            NetworkMessages.sendPacketToServer(new RequestResponsePacket(accept, player));
+        RaidDenNetworkMessages.REQUEST_RESPONSE = (accept, player, requestId) ->
+            NetworkMessages.sendPacketToServer(new RequestResponsePacket(accept, player, requestId));
         RaidDenNetworkMessages.REWARD_RESPONSE = (catchPokemon) ->
             NetworkMessages.sendPacketToServer(new RewardResponsePacket(catchPokemon));
         RaidDenNetworkMessages.USE_CHEER = (cheerType ->

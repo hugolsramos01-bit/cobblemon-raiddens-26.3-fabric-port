@@ -23,7 +23,7 @@ public class RaidDenNetworkMessages {
     public static Consumer<ServerPlayer> SYNC_REGISTRY;
     public static Consumer<ServerPlayer> SYNC_CONFIG;
     public static BiConsumer<ServerPlayer, Boolean> JOIN_RAID;
-    public static BiConsumer<ServerPlayer, String> REQUEST_PACKET;
+    public static TriConsumer<ServerPlayer, String, UUID> REQUEST_PACKET;
     public static TriConsumer<ServerPlayer, Float, String> REWARD_PACKET;
     public static BiConsumer<ServerPlayer, Entity> RAID_ASPECT;
     public static TriConsumer<ServerPlayer, String, String> RAID_LOG;
@@ -35,7 +35,7 @@ public class RaidDenNetworkMessages {
     // C2S Packets
     public static BiConsumer<PokemonEntity, Pokemon> RAID_CHALLENGE;
     public static Runnable LEAVE_RAID;
-    public static BiConsumer<Boolean, String> REQUEST_RESPONSE;
+    public static TriConsumer<Boolean, String, UUID> REQUEST_RESPONSE;
     public static Consumer<Boolean> REWARD_RESPONSE;
     public static Consumer<CheerBagItem.CheerType> USE_CHEER;
     public static BiConsumer<UUID, Identifier> CHOOSE_RAID_BOSS_RESPONSE;

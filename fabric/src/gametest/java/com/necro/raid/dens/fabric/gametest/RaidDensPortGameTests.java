@@ -28,6 +28,53 @@ import java.util.UUID;
 
 public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
     @GameTest(maxTicks = 100)
+    public void requestPacketCodecsPreserveRequestIdentity(GameTestHelper helper) {
+        var id = UUID.randomUUID();
+        var outbound = new com.necro.raid.dens.common.network.packets.RequestPacket("TestPlayer", id);
+        var inbound = new com.necro.raid.dens.common.network.packets.RequestResponsePacket(true, "TestPlayer", id);
+        var first = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        var second = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        try {
+            outbound.write(first);
+            inbound.write(second);
+            helper.assertTrue(outbound.equals(com.necro.raid.dens.common.network.packets.RequestPacket.read(first)),
+                "Request packet must preserve player and request ID");
+            helper.assertTrue(inbound.equals(com.necro.raid.dens.common.network.packets.RequestResponsePacket.read(second)),
+                "Response packet must preserve choice, player and request ID");
+        } finally {
+            first.release();
+            second.release();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(maxTicks = 100)
+    public void oldResponseDoesNotCancelNewRequestToSameRaid(GameTestHelper helper) {
+        var host = helper.makeMockServerPlayerInLevel();
+        var guest = helper.makeMockServerPlayerInLevel();
+        helper.setBlock(0, 1, 0, ModBlocks.RAID_CRYSTAL_BLOCK.value().defaultBlockState());
+        var crystal = (RaidCrystalBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(new BlockPos(0, 1, 0)));
+        RaidHelper.initRequest(host, crystal);
+        RaidHelper.addRequest(host, guest);
+        var key = new ItemStack(net.minecraft.world.item.Items.DIAMOND);
+        guest.getInventory().clearContent();
+        com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.addToQueue(guest, key, crystal.getUuid());
+        var old = new com.necro.raid.dens.common.network.packets.RequestResponsePacket(false, guest.getName().getString(),
+            com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.getRequestId(guest));
+        com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.removeFromQueue(guest, false);
+        com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.addToQueue(guest, key, crystal.getUuid());
+        try {
+            old.handleServer(host);
+            helper.assertTrue(com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.isInQueue(guest),
+                "An old response must not cancel a newer request to the same raid");
+        } finally {
+            com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.removeFromQueue(guest, false);
+            RaidHelper.removeRequests(host.getUUID());
+        }
+        helper.succeed();
+    }
+
+    @GameTest(maxTicks = 100)
     public void acceptanceAfterRaidClosedRefundsKey(GameTestHelper helper) {
         var host = helper.makeMockServerPlayerInLevel();
         var guest = helper.makeMockServerPlayerInLevel();
@@ -39,7 +86,8 @@ public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
         guest.getInventory().clearContent();
         com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.addToQueue(guest, key, crystal.getUuid());
         try {
-            new com.necro.raid.dens.common.network.packets.RequestResponsePacket(true, guest.getName().getString()).handleServer(host);
+            new com.necro.raid.dens.common.network.packets.RequestResponsePacket(true, guest.getName().getString(),
+                com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.getRequestId(guest)).handleServer(host);
             helper.assertTrue(!com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.isInQueue(guest), "Closed raid must release the request");
             helper.assertTrue(guest.getInventory().contains(key), "Closed raid must return the key");
             helper.assertTrue(RaidHelper.getRequest(host).getPlayer(guest.getName().getString()) == null,
@@ -64,7 +112,8 @@ public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
         guest.getInventory().clearContent();
         com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.addToQueue(guest, key, UUID.randomUUID());
         try {
-            new com.necro.raid.dens.common.network.packets.RequestResponsePacket(false, guest.getName().getString()).handleServer(host);
+            new com.necro.raid.dens.common.network.packets.RequestResponsePacket(false, guest.getName().getString(),
+                com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.getRequestId(guest)).handleServer(host);
             helper.assertTrue(com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.isInQueue(guest),
                 "A stale host must not cancel a request for a different raid");
             helper.assertTrue(!guest.getInventory().contains(key), "A stale host must not refund a different request");

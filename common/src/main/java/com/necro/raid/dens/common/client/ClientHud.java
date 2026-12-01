@@ -42,7 +42,7 @@ public class ClientHud {
             button -> {
                 if (!RaidDenGuiManager.hasQueue() || !(RaidDenGuiManager.getNext() instanceof RaidRequestOverlay overlay)) return;
                 String player = overlay.getPlayer();
-                RaidDenNetworkMessages.REQUEST_RESPONSE.accept(true, player);
+                RaidDenNetworkMessages.REQUEST_RESPONSE.accept(true, player, overlay.getRequestId());
                 RaidDenGuiManager.removeNext();
                 button.setFocused(false);
                 ((PopupButton) button).setHover(false);
@@ -58,7 +58,7 @@ public class ClientHud {
             button -> {
                 if (!RaidDenGuiManager.hasQueue() || !(RaidDenGuiManager.getNext() instanceof RaidRequestOverlay overlay)) return;
                 String player = overlay.getPlayer();
-                RaidDenNetworkMessages.REQUEST_RESPONSE.accept(false, player);
+                RaidDenNetworkMessages.REQUEST_RESPONSE.accept(false, player, overlay.getRequestId());
                 RaidDenGuiManager.removeNext();
                 button.setFocused(false);
                 ((PopupButton) button).setHover(false);

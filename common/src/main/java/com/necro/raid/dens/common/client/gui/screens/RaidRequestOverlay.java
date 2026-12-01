@@ -22,9 +22,11 @@ public class RaidRequestOverlay extends AbstractOverlay {
     private static final int HEIGHT = 70;
 
     private final String player;
+    private final java.util.UUID requestId;
 
-    public RaidRequestOverlay(String player) {
+    public RaidRequestOverlay(String player, java.util.UUID requestId) {
         this.player = player;
+        this.requestId = requestId;
     }
 
     @Override
@@ -81,4 +83,6 @@ public class RaidRequestOverlay extends AbstractOverlay {
     public String getPlayer() {
         return this.player;
     }
+
+    public java.util.UUID getRequestId() { return this.requestId; }
 }

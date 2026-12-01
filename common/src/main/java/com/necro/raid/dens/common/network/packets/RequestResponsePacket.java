@@ -21,18 +21,19 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.NotNull;
 
-public record RequestResponsePacket(boolean accept, String player) implements CustomPacketPayload, ServerPacket {
-    public static final Identifier ID = Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "request_response");
+public record RequestResponsePacket(boolean accept, String player, java.util.UUID requestId) implements CustomPacketPayload, ServerPacket {
+    public static final Identifier ID = Identifier.fromNamespaceAndPath(CobblemonRaidDens.MOD_ID, "request_response_v2");
     public static final Type<RequestResponsePacket> PACKET_TYPE = new Type<>(ID);
     public static final StreamCodec<FriendlyByteBuf, RequestResponsePacket> CODEC = StreamCodec.ofMember(RequestResponsePacket::write, RequestResponsePacket::read);
 
     public void write(FriendlyByteBuf buf) {
         buf.writeBoolean(this.accept);
         buf.writeUtf(this.player);
+        buf.writeUUID(this.requestId);
     }
 
     public static RequestResponsePacket read(FriendlyByteBuf buf) {
-        return new RequestResponsePacket(buf.readBoolean(), buf.readUtf());
+        return new RequestResponsePacket(buf.readBoolean(), buf.readUtf(), buf.readUUID());
     }
 
     @Override
@@ -47,8 +48,7 @@ public record RequestResponsePacket(boolean accept, String player) implements Cu
         Player player = handler.getPlayer(this.player);
         if (player == null) return;
         RaidCrystalBlockEntity blockEntity = handler.getBlockEntity();
-        if (!RaidJoinHelper.isQueuedFor(player, blockEntity.getUuid())) {
-            handler.removePlayer(player);
+        if (!RaidJoinHelper.isQueuedFor(player, blockEntity.getUuid(), this.requestId)) {
             host.sendOverlayMessage(ComponentUtils.getSystemMessage("message.cobblemonraiddens.raid.request_time_out"));
             return;
         }
