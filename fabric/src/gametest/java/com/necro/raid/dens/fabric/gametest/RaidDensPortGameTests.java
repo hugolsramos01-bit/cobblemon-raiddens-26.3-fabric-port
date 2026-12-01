@@ -27,6 +27,36 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
+    @GameTest(maxTicks = 100)
+    public void closedRaidQueueMarksSavedDataDirty(GameTestHelper helper) {
+        var previous = RaidHelper.INSTANCE;
+        var isolated = RaidHelper.create();
+        var raidId = UUID.randomUUID();
+        var rewards = new java.util.HashMap<>(RaidHelper.REWARD_QUEUE);
+        try {
+            RaidHelper.INSTANCE = isolated;
+            var session = new com.necro.raid.dens.common.raids.RaidSession(null, raidId,
+                createDeterministicTestBoss("gametest_close_persistence"));
+            RaidHelper.ACTIVE_RAIDS.put(raidId, session);
+            isolated.setDirty(false);
+            RaidHelper.closeRaid(raidId, RaidState.FAILED, helper.getLevel());
+            helper.assertTrue(isolated.isDirty(), "Queuing a closed raid must mark saved data dirty");
+            var saved = isolated.save(new net.minecraft.nbt.CompoundTag(), helper.getLevel().registryAccess());
+            var restored = RaidHelper.load(saved, helper.getLevel().registryAccess());
+            RaidHelper.INSTANCE = restored;
+            helper.assertTrue(RaidHelper.hasRaidState(raidId), "A closed raid must survive saved-data reload");
+            restored.setDirty(false);
+            helper.assertTrue(RaidHelper.getRaidState(raidId) == RaidState.FAILED, "The failure state must survive reload");
+            helper.assertTrue(restored.isDirty(), "Consuming a closed raid must mark saved data dirty");
+        } finally {
+            RaidHelper.ACTIVE_RAIDS.remove(raidId);
+            RaidHelper.INSTANCE = previous;
+            RaidHelper.REWARD_QUEUE.clear();
+            RaidHelper.REWARD_QUEUE.putAll(rewards);
+        }
+        helper.succeed();
+    }
+
     @GameTest(maxTicks = 400)
     public void forceClearClosesStartedSession(GameTestHelper helper) {
         var level = helper.getLevel();

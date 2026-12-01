@@ -76,7 +76,10 @@ public class RaidHelper extends SavedData {
         if (instance == null) return;
 
         if (raidState == RaidState.CANCELLED) RaidRegionHelper.clearRegion(raid, level);
-        else INSTANCE.RAID_CLOSE_QUEUE.put(raid, raidState);
+        else {
+            INSTANCE.RAID_CLOSE_QUEUE.put(raid, raidState);
+            INSTANCE.setDirty();
+        }
     }
 
     public static void clearRaid(UUID raid, Collection<? extends Player> players) {
