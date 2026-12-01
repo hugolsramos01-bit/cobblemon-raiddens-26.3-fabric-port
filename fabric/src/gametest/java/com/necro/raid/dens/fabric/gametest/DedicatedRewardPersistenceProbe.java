@@ -20,18 +20,22 @@ public final class DedicatedRewardPersistenceProbe implements ModInitializer {
         if (mode.equals("off")) return;
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             try {
-                if (mode.equals("natural-worldgen")) {
-                    var level = server.overworld();
+                if (mode.equals("natural-worldgen") || mode.equals("natural-nether")) {
+                    boolean nether = mode.equals("natural-nether");
+                    var level = nether ? server.getLevel(net.minecraft.world.level.Level.NETHER) : server.overworld();
+                    if (level == null) throw new AssertionError("Requested dimension is missing");
                     var config = com.necro.raid.dens.common.CobblemonRaidDens.CONFIG;
                     boolean oldEnabled = config.enable_spawning;
-                    Integer oldRate = config.dimension_spawn_rate.get("minecraft:overworld");
+                    String dimension = nether ? "minecraft:the_nether" : "minecraft:overworld";
+                    Integer oldRate = config.dimension_spawn_rate.get(dimension);
                     int generated = 0;
                     int found = 0;
                     try {
                         config.enable_spawning = true;
-                        config.dimension_spawn_rate.put("minecraft:overworld", 1);
-                        for (int x = 3200; x < 3206; x++) {
-                            for (int z = 3200; z < 3206; z++) {
+                        config.dimension_spawn_rate.put(dimension, 1);
+                        int firstChunk = nether ? 3600 : 3200;
+                        for (int x = firstChunk; x < firstChunk + 6; x++) {
+                            for (int z = firstChunk; z < firstChunk + 6; z++) {
                                 var chunk = level.getChunk(x, z);
                                 generated++;
                                 var pos = new net.minecraft.core.BlockPos.MutableBlockPos();
@@ -42,7 +46,7 @@ public final class DedicatedRewardPersistenceProbe implements ModInitializer {
                                     if (!state.is(com.necro.raid.dens.common.blocks.ModBlocks.RAID_CRYSTAL_BLOCK.value())) continue;
                                     if (!state.getValue(com.necro.raid.dens.common.blocks.block.RaidCrystalBlock.IS_NATURAL))
                                         throw new AssertionError("Generated crystal not marked natural: " + pos);
-                                    if (!level.getBiome(pos).is(com.necro.raid.dens.common.worldgen.ModFeatures.RAID_SPAWNABLE))
+                                    if (!level.getBiome(pos).is(nether ? com.necro.raid.dens.common.worldgen.ModFeatures.RAID_SPAWNABLE_IGNORE_SKY : com.necro.raid.dens.common.worldgen.ModFeatures.RAID_SPAWNABLE))
                                         throw new AssertionError("Crystal generated outside an eligible biome: " + pos);
                                     if (!level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), net.minecraft.core.Direction.UP))
                                         throw new AssertionError("Generated crystal lacks solid support: " + pos);
@@ -53,11 +57,11 @@ public final class DedicatedRewardPersistenceProbe implements ModInitializer {
                             }
                         }
                         if (found == 0) throw new AssertionError("No natural crystal found in generated chunks");
-                        System.out.println("[CLOSE-PROBE] WORLDGEN_OK chunks=" + generated + " crystals=" + found);
+                        System.out.println("[CLOSE-PROBE] WORLDGEN_OK dimension=" + dimension + " chunks=" + generated + " crystals=" + found);
                     } finally {
                         config.enable_spawning = oldEnabled;
-                        if (oldRate == null) config.dimension_spawn_rate.remove("minecraft:overworld");
-                        else config.dimension_spawn_rate.put("minecraft:overworld", oldRate);
+                        if (oldRate == null) config.dimension_spawn_rate.remove(dimension);
+                        else config.dimension_spawn_rate.put(dimension, oldRate);
                     }
                 } else if (mode.equals("crystal-close")) {
                     var level = server.overworld();
