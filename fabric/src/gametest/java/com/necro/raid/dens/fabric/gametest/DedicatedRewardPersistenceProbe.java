@@ -13,13 +13,37 @@ import java.util.UUID;
 /** Opt-in probe packaged separately for an isolated, multi-process restart audit. */
 public final class DedicatedRewardPersistenceProbe implements ModInitializer {
     private static final UUID PLAYER = UUID.fromString("63fda8b8-3afd-4747-b674-9f82af482a20");
+    private static final UUID RAID = UUID.fromString("1ff2244a-d2ca-4c02-9abd-afbfdf49e709");
 
     @Override public void onInitialize() {
         String mode = System.getProperty("raiddens.persistenceProbe", "off");
         if (mode.equals("off")) return;
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             try {
-                if (mode.equals("write")) {
+                if (mode.equals("close-write")) {
+                    if (RaidHelper.hasRaidState(RAID)) throw new AssertionError("Close fixture already exists");
+                    var ids = CustomRaidRegistries.RAID_REGISTRY.getAll();
+                    if (ids.isEmpty()) throw new AssertionError("No raid boss was registered");
+                    CustomRaidRegistries.RAID_REGISTRY.requestRaidBoss(ids.getFirst()).whenCompleteAsync((boss, error) -> {
+                        if (error != null || boss == null || boss.isEmpty()) {
+                            System.err.println("[CLOSE-PROBE] WRITE_FAILED " + error);
+                            return;
+                        }
+                        var session = new com.necro.raid.dens.common.raids.RaidSession(null, RAID, boss.get());
+                        RaidHelper.ACTIVE_RAIDS.put(RAID, session);
+                        RaidHelper.INSTANCE.setDirty(false);
+                        RaidHelper.closeRaid(RAID, com.necro.raid.dens.common.raids.RaidState.FAILED, server.overworld());
+                        if (!RaidHelper.INSTANCE.isDirty()) throw new AssertionError("Close queue did not mark data dirty");
+                        System.out.println("[CLOSE-PROBE] WRITE_OK");
+                    }, server);
+                } else if (mode.equals("close-read-remove")) {
+                    if (!RaidHelper.hasRaidState(RAID) || RaidHelper.getRaidState(RAID) != com.necro.raid.dens.common.raids.RaidState.FAILED)
+                        throw new AssertionError("Failed raid state did not survive restart");
+                    System.out.println("[CLOSE-PROBE] READ_REMOVE_OK");
+                } else if (mode.equals("close-empty")) {
+                    if (RaidHelper.hasRaidState(RAID)) throw new AssertionError("Consumed close state reappeared");
+                    System.out.println("[CLOSE-PROBE] EMPTY_OK");
+                } else if (mode.equals("write")) {
                     var ids = CustomRaidRegistries.RAID_REGISTRY.getAll();
                     if (ids.isEmpty()) throw new AssertionError("No raid boss was registered");
                     CustomRaidRegistries.RAID_REGISTRY.requestRaidBoss(ids.getFirst()).whenCompleteAsync((boss, error) -> {
