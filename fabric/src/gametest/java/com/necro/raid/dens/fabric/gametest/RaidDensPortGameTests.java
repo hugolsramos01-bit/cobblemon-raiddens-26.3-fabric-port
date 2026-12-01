@@ -28,6 +28,53 @@ import java.util.UUID;
 
 public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
     @GameTest(maxTicks = 100)
+    public void joinKeyRefundRespectsCreativeMode(GameTestHelper helper) throws Exception {
+        var host = helper.makeMockServerPlayerInLevel();
+        var guest = helper.makeMockServerPlayerInLevel();
+        helper.setBlock(0, 1, 0, ModBlocks.RAID_CRYSTAL_BLOCK.value().defaultBlockState());
+        var crystal = (RaidCrystalBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(new BlockPos(0, 1, 0)));
+        var session = new com.necro.raid.dens.common.raids.RaidSession(host.getUUID(), crystal.getUuid(),
+            createDeterministicTestBoss("gametest_key_modes"));
+        RaidHelper.ACTIVE_RAIDS.put(crystal.getUuid(), session);
+        RaidHelper.initRequest(host, crystal);
+        var previous = com.necro.raid.dens.common.network.RaidDenNetworkMessages.REQUEST_PACKET;
+        var emitted = new java.util.concurrent.atomic.AtomicReference<UUID>();
+        com.necro.raid.dens.common.network.RaidDenNetworkMessages.REQUEST_PACKET = (recipient, name, id) -> emitted.set(id);
+        try {
+            var method = RaidCrystalBlock.class.getDeclaredMethod("requestJoinRaid", net.minecraft.world.entity.player.Player.class,
+                RaidCrystalBlockEntity.class, ItemStack.class);
+            method.setAccessible(true);
+            for (var mode : new net.minecraft.world.level.GameType[]{net.minecraft.world.level.GameType.SURVIVAL,
+                    net.minecraft.world.level.GameType.CREATIVE}) {
+                guest.setGameMode(mode);
+                guest.getInventory().clearContent();
+                var key = new ItemStack(net.minecraft.world.item.Items.DIAMOND);
+                guest.getInventory().setItem(0, key);
+                emitted.set(null);
+                helper.assertTrue((boolean) method.invoke(ModBlocks.RAID_CRYSTAL_BLOCK.value(), guest, crystal, key),
+                    "Request should reach the host");
+                helper.assertTrue(emitted.get() != null && emitted.get().equals(
+                    com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.getRequestId(guest)),
+                    "The host notification must contain the queued request ID");
+                key.consume(1, guest);
+                com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.removeFromQueue(guest, true);
+                int count = 0;
+                for (int i = 0; i < guest.getInventory().getContainerSize(); i++) {
+                    var stack = guest.getInventory().getItem(i);
+                    if (stack.is(net.minecraft.world.item.Items.DIAMOND)) count += stack.getCount();
+                }
+                helper.assertTrue(count == 1, "Refund must retain exactly one key in " + mode);
+            }
+        } finally {
+            com.necro.raid.dens.common.network.RaidDenNetworkMessages.REQUEST_PACKET = previous;
+            com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.removeFromQueue(guest, false);
+            RaidHelper.removeRequests(host.getUUID());
+            RaidHelper.ACTIVE_RAIDS.remove(crystal.getUuid());
+        }
+        helper.succeed();
+    }
+
+    @GameTest(maxTicks = 100)
     public void serializedJoinDenialRefundsOnlyOnce(GameTestHelper helper) {
         var host = helper.makeMockServerPlayerInLevel();
         var guest = helper.makeMockServerPlayerInLevel();
