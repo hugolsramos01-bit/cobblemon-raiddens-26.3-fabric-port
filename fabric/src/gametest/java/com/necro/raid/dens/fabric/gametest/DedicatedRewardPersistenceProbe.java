@@ -20,7 +20,46 @@ public final class DedicatedRewardPersistenceProbe implements ModInitializer {
         if (mode.equals("off")) return;
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             try {
-                if (mode.equals("crystal-close")) {
+                if (mode.equals("natural-worldgen")) {
+                    var level = server.overworld();
+                    var config = com.necro.raid.dens.common.CobblemonRaidDens.CONFIG;
+                    boolean oldEnabled = config.enable_spawning;
+                    Integer oldRate = config.dimension_spawn_rate.get("minecraft:overworld");
+                    int generated = 0;
+                    int found = 0;
+                    try {
+                        config.enable_spawning = true;
+                        config.dimension_spawn_rate.put("minecraft:overworld", 1);
+                        for (int x = 3200; x < 3206; x++) {
+                            for (int z = 3200; z < 3206; z++) {
+                                var chunk = level.getChunk(x, z);
+                                generated++;
+                                var pos = new net.minecraft.core.BlockPos.MutableBlockPos();
+                                for (int bx = x * 16; bx < x * 16 + 16; bx++) for (int bz = z * 16; bz < z * 16 + 16; bz++)
+                                for (int y = level.getMinY(); y < level.getMaxY(); y++) {
+                                    pos.set(bx, y, bz);
+                                    var state = chunk.getBlockState(pos);
+                                    if (!state.is(com.necro.raid.dens.common.blocks.ModBlocks.RAID_CRYSTAL_BLOCK.value())) continue;
+                                    if (!state.getValue(com.necro.raid.dens.common.blocks.block.RaidCrystalBlock.IS_NATURAL))
+                                        throw new AssertionError("Generated crystal not marked natural: " + pos);
+                                    if (!level.getBiome(pos).is(com.necro.raid.dens.common.worldgen.ModFeatures.RAID_SPAWNABLE))
+                                        throw new AssertionError("Crystal generated outside an eligible biome: " + pos);
+                                    if (!level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), net.minecraft.core.Direction.UP))
+                                        throw new AssertionError("Generated crystal lacks solid support: " + pos);
+                                    if (!(level.getBlockEntity(pos) instanceof com.necro.raid.dens.common.blocks.entity.RaidCrystalBlockEntity))
+                                        throw new AssertionError("Generated crystal has no block entity: " + pos);
+                                    found++;
+                                }
+                            }
+                        }
+                        if (found == 0) throw new AssertionError("No natural crystal found in generated chunks");
+                        System.out.println("[CLOSE-PROBE] WORLDGEN_OK chunks=" + generated + " crystals=" + found);
+                    } finally {
+                        config.enable_spawning = oldEnabled;
+                        if (oldRate == null) config.dimension_spawn_rate.remove("minecraft:overworld");
+                        else config.dimension_spawn_rate.put("minecraft:overworld", oldRate);
+                    }
+                } else if (mode.equals("crystal-close")) {
                     var level = server.overworld();
                     if (com.necro.raid.dens.common.dimensions.ModDimensions.getRaidDimension(server) == null)
                         throw new AssertionError("Raid dimension is missing");
