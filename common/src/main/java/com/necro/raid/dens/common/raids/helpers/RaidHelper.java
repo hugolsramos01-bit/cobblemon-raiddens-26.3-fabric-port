@@ -143,11 +143,13 @@ public class RaidHelper extends SavedData {
     }
 
     public static void onServerClose(MinecraftServer server) {
-        server.execute(RaidHelper::closeAllRaids);
+        server.execute(() -> closeAllRaids(server));
     }
 
-    private static void closeAllRaids() {
-        REQUEST_QUEUE.forEach((uuid, handler) -> handler.getBlockEntity().closeRaid());
+    private static void closeAllRaids(MinecraftServer server) {
+        new ArrayList<>(ACTIVE_RAIDS.values()).stream().filter(RaidSession::isInDen)
+            .forEach(session -> session.cancelRaid(server));
+        new ArrayList<>(REQUEST_QUEUE.values()).forEach(handler -> handler.getBlockEntity().closeRaid());
     }
 
     public static void commonTick(MinecraftServer server) {

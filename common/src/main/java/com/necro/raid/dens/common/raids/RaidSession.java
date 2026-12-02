@@ -118,6 +118,10 @@ public class RaidSession {
         return this.raid;
     }
 
+    public boolean isInDen() {
+        return this.isInDen;
+    }
+
     public RaidBoss boss() {
         return this.boss;
     }

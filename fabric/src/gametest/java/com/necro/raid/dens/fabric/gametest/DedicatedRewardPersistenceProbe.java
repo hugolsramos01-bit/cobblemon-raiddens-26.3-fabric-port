@@ -20,7 +20,98 @@ public final class DedicatedRewardPersistenceProbe implements ModInitializer {
         if (mode.equals("off")) return;
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             try {
-                if (mode.equals("cancel-event")) {
+                if (mode.equals("shutdown-prepare")) {
+                    var level = com.necro.raid.dens.common.dimensions.ModDimensions.getRaidDimension(server);
+                    if (level == null) throw new AssertionError("Raid dimension is missing");
+                    var config = com.necro.raid.dens.common.CobblemonRaidDens.CONFIG;
+                    var previous = config.raid_allocation;
+                    var overworld = server.overworld();
+                    var pos = new net.minecraft.core.BlockPos(15, 120, 15);
+                    overworld.setBlock(pos, com.necro.raid.dens.common.blocks.ModBlocks.RAID_CRYSTAL_BLOCK.value().defaultBlockState(), 3);
+                    var crystal = (com.necro.raid.dens.common.blocks.entity.RaidCrystalBlockEntity) overworld.getBlockEntity(pos);
+                    var player = new ProbePlayer(server, overworld);
+                    var raidId = crystal.getUuid();
+                    config.raid_allocation = com.necro.raid.dens.common.data.dimension.RaidAllocation.SPIRAL;
+                    var region = com.necro.raid.dens.common.raids.helpers.RaidRegionHelper.createRegion(raidId,
+                        CustomRaidRegistries.RAID_DEN_REGISTRY.defaultKey(), level.getRandom());
+                    config.raid_allocation = previous;
+                    if (region == null || !region.centre().equals(net.minecraft.core.BlockPos.ZERO))
+                        throw new AssertionError("Expected an unused zero-index region");
+                    region.placeStructure(level);
+                    var pokemon = PokemonProperties.Companion.parse("snorlax level=20");
+                    var boss = new com.necro.raid.dens.common.data.raid.RaidBoss();
+                    boss.setBoss(pokemon);
+                    boss.setReward(pokemon);
+                    boss.setTier(com.necro.raid.dens.common.data.raid.RaidTier.TIER_THREE);
+                    boss.setType(com.necro.raid.dens.common.data.raid.RaidType.NORMAL);
+                    boss.applyDefaults();
+                    RaidHelper.ACTIVE_RAIDS.put(raidId, new com.necro.raid.dens.common.raids.RaidSession(player.getUUID(), raidId, boss));
+                    RaidHelper.initRequest(player, crystal);
+                    if (!level.getForceLoadedChunks().contains(net.minecraft.world.level.ChunkPos.pack(0, 0)))
+                        throw new AssertionError("Region was not force-loaded");
+                    System.out.println("[CLOSE-PROBE] SHUTDOWN_PREPARED");
+                } else if (mode.equals("shutdown-verify")) {
+                    var level = com.necro.raid.dens.common.dimensions.ModDimensions.getRaidDimension(server);
+                    if (level == null || level.getForceLoadedChunks().contains(net.minecraft.world.level.ChunkPos.pack(0, 0))
+                        || !level.isEmptyBlock(net.minecraft.core.BlockPos.ZERO))
+                        throw new AssertionError("Region or force-loaded chunk survived shutdown");
+                    System.out.println("[CLOSE-PROBE] SHUTDOWN_VERIFIED");
+                } else if (mode.equals("shutdown-active-raid")) {
+                    var level = com.necro.raid.dens.common.dimensions.ModDimensions.getRaidDimension(server);
+                    if (level == null) throw new AssertionError("Raid dimension is missing");
+                    var pos = new net.minecraft.core.BlockPos(12, 120, 12);
+                    var overworld = server.overworld();
+                    var old = overworld.getBlockState(pos);
+                    overworld.setBlock(pos, com.necro.raid.dens.common.blocks.ModBlocks.RAID_CRYSTAL_BLOCK.value().defaultBlockState(), 3);
+                    var crystal = (com.necro.raid.dens.common.blocks.entity.RaidCrystalBlockEntity) overworld.getBlockEntity(pos);
+                    var player = new ProbePlayer(server, overworld);
+                    var raidId = crystal.getUuid();
+                    var region = com.necro.raid.dens.common.raids.helpers.RaidRegionHelper.createRegion(raidId,
+                        CustomRaidRegistries.RAID_DEN_REGISTRY.defaultKey(), level.getRandom());
+                    if (region == null) throw new AssertionError("Could not allocate region");
+                    var chunk = net.minecraft.world.level.ChunkPos.containing(region.centre());
+                    var standaloneId = UUID.randomUUID();
+                    try {
+                        region.placeStructure(level);
+                        var pokemon = PokemonProperties.Companion.parse("snorlax level=20");
+                        var boss = new com.necro.raid.dens.common.data.raid.RaidBoss();
+                        boss.setBoss(pokemon);
+                        boss.setReward(pokemon);
+                        boss.setTier(com.necro.raid.dens.common.data.raid.RaidTier.TIER_THREE);
+                        boss.setType(com.necro.raid.dens.common.data.raid.RaidType.NORMAL);
+                        boss.applyDefaults();
+                        var session = new com.necro.raid.dens.common.raids.RaidSession(player.getUUID(), raidId, boss);
+                        RaidHelper.ACTIVE_RAIDS.put(raidId, session);
+                        var standalone = new com.necro.raid.dens.common.raids.RaidSession(null, standaloneId, boss,
+                            net.minecraft.world.phys.Vec3.atBottomCenterOf(pos), overworld);
+                        RaidHelper.ACTIVE_RAIDS.put(standaloneId, standalone);
+                        RaidHelper.initRequest(player, crystal);
+                        try {
+                            var closeAll = RaidHelper.class.getDeclaredMethod("closeAllRaids", net.minecraft.server.MinecraftServer.class);
+                            closeAll.setAccessible(true);
+                            closeAll.invoke(null, server);
+                        } catch (NoSuchMethodException oldVersion) {
+                            var closeAll = RaidHelper.class.getDeclaredMethod("closeAllRaids");
+                            closeAll.setAccessible(true);
+                            closeAll.invoke(null);
+                        }
+                        if (RaidHelper.ACTIVE_RAIDS.containsKey(raidId)
+                            || com.necro.raid.dens.common.raids.helpers.RaidRegionHelper.getRegion(raidId) != null
+                            || level.getForceLoadedChunks().contains(chunk.pack()) || !RaidHelper.ACTIVE_RAIDS.containsKey(standaloneId))
+                            throw new AssertionError("Shutdown left active=" + RaidHelper.ACTIVE_RAIDS.containsKey(raidId)
+                                + " region=" + (com.necro.raid.dens.common.raids.helpers.RaidRegionHelper.getRegion(raidId) != null)
+                                + " forced=" + level.getForceLoadedChunks().contains(chunk.pack()));
+                        System.out.println("[CLOSE-PROBE] SHUTDOWN_RAID_OK");
+                    } finally {
+                        region.removeRegionTicket(level);
+                        if (com.necro.raid.dens.common.raids.helpers.RaidRegionHelper.getRegion(raidId) != null)
+                            com.necro.raid.dens.common.raids.helpers.RaidRegionHelper.clearRegion(raidId, level);
+                        RaidHelper.ACTIVE_RAIDS.remove(raidId);
+                        RaidHelper.ACTIVE_RAIDS.remove(standaloneId);
+                        RaidHelper.removeRequests(player.getUUID());
+                        overworld.setBlock(pos, old, 3);
+                    }
+                } else if (mode.equals("cancel-event")) {
                     var ids = CustomRaidRegistries.RAID_REGISTRY.getAll();
                     if (ids.isEmpty()) throw new AssertionError("No registered raid boss");
                     var id = ids.getFirst();
