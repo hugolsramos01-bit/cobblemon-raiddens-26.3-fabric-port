@@ -20,7 +20,24 @@ public final class DedicatedRewardPersistenceProbe implements ModInitializer {
         if (mode.equals("off")) return;
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             try {
-                if (mode.equals("cancel-region")) {
+                if (mode.equals("cancel-event")) {
+                    var ids = CustomRaidRegistries.RAID_REGISTRY.getAll();
+                    if (ids.isEmpty()) throw new AssertionError("No registered raid boss");
+                    var id = ids.getFirst();
+                    CustomRaidRegistries.RAID_REGISTRY.requestRaidBoss(id).whenCompleteAsync((boss, error) -> {
+                        if (error != null || boss == null || boss.isEmpty()) {
+                            System.err.println("[CLOSE-PROBE] EVENT_FAILED " + error);
+                            return;
+                        }
+                        try {
+                            verifyCanceledStartEvent(server, id);
+                            System.out.println("[CLOSE-PROBE] CANCEL_EVENT_OK");
+                        } catch (Throwable ex) {
+                            System.err.println("[CLOSE-PROBE] EVENT_FAILED " + ex);
+                            ex.printStackTrace();
+                        }
+                    }, server);
+                } else if (mode.equals("cancel-region")) {
                     var level = com.necro.raid.dens.common.dimensions.ModDimensions.getRaidDimension(server);
                     if (level == null) throw new AssertionError("Raid dimension is missing");
                     var raidId = UUID.randomUUID();
@@ -190,5 +207,53 @@ public final class DedicatedRewardPersistenceProbe implements ModInitializer {
                 error.printStackTrace();
             }
         });
+    }
+
+    private static void verifyCanceledStartEvent(net.minecraft.server.MinecraftServer server,
+                                                  net.minecraft.resources.Identifier bossId) throws Exception {
+        var level = server.overworld();
+        var pos = new net.minecraft.core.BlockPos(8, 120, 8);
+        var old = level.getBlockState(pos);
+        var state = com.necro.raid.dens.common.blocks.ModBlocks.RAID_CRYSTAL_BLOCK.value().defaultBlockState();
+        level.setBlock(pos, state, 3);
+        var crystal = (com.necro.raid.dens.common.blocks.entity.RaidCrystalBlockEntity) level.getBlockEntity(pos);
+        crystal.setRaidBoss(bossId, level.getGameTime());
+        var player = new ProbePlayer(server, level);
+        var previous = com.necro.raid.dens.common.network.RaidDenNetworkMessages.JOIN_RAID;
+        com.necro.raid.dens.common.network.RaidDenNetworkMessages.JOIN_RAID = (p, joining) -> {};
+        var eventSeen = new java.util.concurrent.atomic.AtomicBoolean();
+        java.util.function.Consumer<com.necro.raid.dens.common.events.RaidJoinEvent> cancel = event -> {
+            if (!event.isHost() || !RaidHelper.ACTIVE_RAIDS.containsKey(crystal.getUuid())
+                || com.necro.raid.dens.common.raids.helpers.RaidRegionHelper.getRegion(crystal.getUuid()) == null)
+                throw new AssertionError("Join event fired before session and region existed");
+            eventSeen.set(true);
+            event.cancel();
+        };
+        var subscription = com.necro.raid.dens.common.events.RaidEvents.RAID_JOIN.subscribe(
+            com.cobblemon.mod.common.api.Priority.HIGHEST, cancel);
+        try {
+            var method = com.necro.raid.dens.common.blocks.block.RaidCrystalBlock.class.getDeclaredMethod("startRaid",
+                net.minecraft.world.entity.player.Player.class, com.necro.raid.dens.common.blocks.entity.RaidCrystalBlockEntity.class);
+            method.setAccessible(true);
+            if ((boolean) method.invoke(com.necro.raid.dens.common.blocks.ModBlocks.RAID_CRYSTAL_BLOCK.value(), player, crystal))
+                throw new AssertionError("Canceled join event started a raid");
+            if (!eventSeen.get()) throw new AssertionError("Host join event did not fire");
+            if (RaidHelper.ACTIVE_RAIDS.containsKey(crystal.getUuid())
+                || com.necro.raid.dens.common.raids.helpers.RaidRegionHelper.getRegion(crystal.getUuid()) != null
+                || RaidHelper.hasRaidState(crystal.getUuid()))
+                throw new AssertionError("Canceled join left a session, region or close state");
+        } finally {
+            com.necro.raid.dens.common.events.RaidEvents.RAID_JOIN.unsubscribe(subscription);
+            com.necro.raid.dens.common.network.RaidDenNetworkMessages.JOIN_RAID = previous;
+            level.setBlock(pos, old, 3);
+        }
+    }
+
+    private static final class ProbePlayer extends net.minecraft.server.level.ServerPlayer {
+        ProbePlayer(net.minecraft.server.MinecraftServer server, net.minecraft.server.level.ServerLevel level) {
+            super(server, level, new com.mojang.authlib.GameProfile(UUID.randomUUID(), "RaidProbe"),
+                net.minecraft.server.level.ClientInformation.createDefault());
+        }
+        @Override public void sendOverlayMessage(net.minecraft.network.chat.Component message) {}
     }
 }
