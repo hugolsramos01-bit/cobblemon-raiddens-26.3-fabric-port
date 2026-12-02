@@ -28,6 +28,31 @@ import java.util.UUID;
 
 public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
     @GameTest(maxTicks = 100)
+    public void disconnectRemovesHostPendingRequest(GameTestHelper helper) {
+        var host = helper.makeMockServerPlayerInLevel();
+        var guest = helper.makeMockServerPlayerInLevel();
+        helper.setBlock(0, 1, 0, ModBlocks.RAID_CRYSTAL_BLOCK.value().defaultBlockState());
+        var crystal = (RaidCrystalBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(new BlockPos(0, 1, 0)));
+        RaidHelper.initRequest(host, crystal);
+        RaidHelper.addRequest(host, guest);
+        var key = new ItemStack(net.minecraft.world.item.Items.DIAMOND);
+        guest.getInventory().clearContent();
+        com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.addToQueue(guest, key, crystal.getUuid());
+        try {
+            com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.onPlayerDisconnect(guest);
+            helper.assertTrue(!com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.isInQueue(guest),
+                "Disconnect must remove the join request");
+            helper.assertTrue(guest.getInventory().contains(key), "Disconnect must refund the key");
+            helper.assertTrue(RaidHelper.getRequest(host).getPlayer(guest.getName().getString()) == null,
+                "Disconnect must remove the host's pending reference");
+        } finally {
+            com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.removeFromQueue(guest, false);
+            RaidHelper.removeRequests(host.getUUID());
+        }
+        helper.succeed();
+    }
+
+    @GameTest(maxTicks = 100)
     public void joinKeyRefundRespectsCreativeMode(GameTestHelper helper) throws Exception {
         var host = helper.makeMockServerPlayerInLevel();
         var guest = helper.makeMockServerPlayerInLevel();
@@ -150,6 +175,7 @@ public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
             com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.getRequestId(guest));
         com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.removeFromQueue(guest, false);
         com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.addToQueue(guest, key, crystal.getUuid());
+        RaidHelper.addRequest(host, guest);
         try {
             old.handleServer(host);
             helper.assertTrue(com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.isInQueue(guest),
@@ -233,6 +259,11 @@ public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
     @GameTest(maxTicks = 100)
     public void expiredJoinRequestRefundsKey(GameTestHelper helper) throws Exception {
         var player = helper.makeMockServerPlayerInLevel();
+        var host = helper.makeMockServerPlayerInLevel();
+        helper.setBlock(0, 1, 0, ModBlocks.RAID_CRYSTAL_BLOCK.value().defaultBlockState());
+        var crystal = (RaidCrystalBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(new BlockPos(0, 1, 0)));
+        RaidHelper.initRequest(host, crystal);
+        RaidHelper.addRequest(host, player);
         player.getInventory().clearContent();
         var key = new ItemStack(net.minecraft.world.item.Items.DIAMOND);
         com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.addToQueue(player, key);
@@ -247,8 +278,11 @@ public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
             com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.serverTick();
             helper.assertTrue(!com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.isInQueue(player), "Expired request must leave the queue");
             helper.assertTrue(player.getInventory().contains(key), "Expired request must return the consumed key");
+            helper.assertTrue(RaidHelper.getRequest(host).getPlayer(player.getName().getString()) == null,
+                "Expired request must leave the host's pending list");
         } finally {
             com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.removeFromQueue(player, false);
+            RaidHelper.removeRequests(host.getUUID());
         }
         helper.succeed();
     }

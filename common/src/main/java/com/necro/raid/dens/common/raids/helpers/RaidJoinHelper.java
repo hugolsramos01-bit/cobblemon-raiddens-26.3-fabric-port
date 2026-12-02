@@ -44,6 +44,7 @@ public class RaidJoinHelper {
         JoinRequest joinRequest = JOIN_QUEUE.remove(player);
         if (joinRequest == null) return;
         if (refund) joinRequest.refundItem();
+        RaidHelper.removePlayerFromRequests(player);
     }
 
     public static boolean addParticipant(Player player, UUID raid, boolean isHost, boolean sendMessage) {
@@ -98,7 +99,11 @@ public class RaidJoinHelper {
     }
 
     public static void serverTick() {
-        JOIN_QUEUE.values().removeIf(instance -> !instance.tick());
+        JOIN_QUEUE.values().removeIf(instance -> {
+            if (instance.tick()) return false;
+            RaidHelper.removePlayerFromRequests(instance.player);
+            return true;
+        });
     }
 
     public static void onPlayerDisconnect(Player player) {
@@ -107,9 +112,7 @@ public class RaidJoinHelper {
     }
 
     private static void refundItem(Player player) {
-        if (!JOIN_QUEUE.containsKey(player)) return;
-        JOIN_QUEUE.get(player).refundItem();
-        JOIN_QUEUE.remove(player);
+        removeFromQueue(player, true);
     }
 
     public record Participant(UUID raid, boolean isHost) {}
