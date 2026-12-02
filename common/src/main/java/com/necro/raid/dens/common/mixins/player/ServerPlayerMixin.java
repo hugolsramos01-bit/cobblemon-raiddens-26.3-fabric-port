@@ -45,7 +45,9 @@ public abstract class ServerPlayerMixin extends Player implements IRaidTeleporte
 
     @Override
     public Vec3 crd_getHomePos() {
-        if (this.crd_homePos == null) return Vec3.atBottomCenterOf(this.server.overworld().getRespawnData().pos());
+        if (this.crd_homePos == null || (this.crd_homeLevel != null
+            && this.server.getLevel(ResourceKey.create(Registries.DIMENSION, this.crd_homeLevel)) == null))
+            return Vec3.atBottomCenterOf(this.server.overworld().getRespawnData().pos());
         return this.crd_homePos;
     }
 
@@ -57,7 +59,8 @@ public abstract class ServerPlayerMixin extends Player implements IRaidTeleporte
     @Override
     public ServerLevel crd_getHomeLevel() {
         if (this.crd_homeLevel == null) return this.server.overworld();
-        return this.server.getLevel(ResourceKey.create(Registries.DIMENSION, this.crd_homeLevel));
+        ServerLevel saved = this.server.getLevel(ResourceKey.create(Registries.DIMENSION, this.crd_homeLevel));
+        return saved == null ? this.server.overworld() : saved;
     }
 
     @Override

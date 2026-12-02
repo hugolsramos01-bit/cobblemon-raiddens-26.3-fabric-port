@@ -40,6 +40,10 @@ public class ModEvents {
         ServerPlayer player = listener.getPlayer();
         RaidDenNetworkMessages.SYNC_CONFIG.accept(player);
         server.execute(() -> {
+            if (com.necro.raid.dens.common.util.RaidUtils.isRaidDimension(player.level())
+                && !RaidJoinHelper.isParticipatingOrInQueue(player, false)) {
+                ((com.necro.raid.dens.common.util.IRaidTeleporter) player).crd_returnHome();
+            }
             if (RaidJoinHelper.isParticipatingOrInQueue(player, false)) {
                 RaidDenNetworkMessages.JOIN_RAID.accept(player, true);
             }

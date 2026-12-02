@@ -28,6 +28,47 @@ import java.util.UUID;
 
 public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
     @GameTest(maxTicks = 100)
+    public void missingReturnDimensionUsesOverworldSpawn(GameTestHelper helper) {
+        var player = helper.makeMockServerPlayerInLevel();
+        var teleporter = (com.necro.raid.dens.common.util.IRaidTeleporter) player;
+        teleporter.crd_setHomePos(new net.minecraft.world.phys.Vec3(9999, 100, 9999));
+        teleporter.crd_setHomeLevel(Identifier.parse("cobblemonraiddens:missing_test_dimension"));
+        helper.assertTrue(teleporter.crd_getHomeLevel() == helper.getLevel().getServer().overworld(),
+            "Missing return dimension must use overworld");
+        helper.assertTrue(teleporter.crd_getHomePos().equals(net.minecraft.world.phys.Vec3.atBottomCenterOf(
+                helper.getLevel().getServer().overworld().getRespawnData().pos())),
+            "Missing return dimension must use overworld spawn rather than coordinates from another dimension");
+        helper.succeed();
+    }
+
+    @GameTest(maxTicks = 100)
+    public void recoverableRegionRecordPersistsAndClears(GameTestHelper helper) {
+        var previous = RaidHelper.INSTANCE;
+        var rewards = new java.util.HashMap<>(RaidHelper.REWARD_QUEUE);
+        var raid = UUID.randomUUID();
+        try {
+            RaidHelper.INSTANCE = RaidHelper.create();
+            RaidHelper.INSTANCE.setDirty(false);
+            RaidHelper.trackRegion(raid, 123);
+            helper.assertTrue(RaidHelper.INSTANCE.isDirty(), "Registering a region must mark saved data dirty");
+            var tag = RaidHelper.INSTANCE.save(new net.minecraft.nbt.CompoundTag(), helper.getLevel().registryAccess());
+            var records = tag.getListOrEmpty("recoverable_regions");
+            helper.assertTrue(records.size() == 1, "Region record must be serialized");
+            RaidHelper.INSTANCE = RaidHelper.load(tag, helper.getLevel().registryAccess());
+            RaidHelper.INSTANCE.setDirty(false);
+            RaidHelper.forgetRegion(raid);
+            helper.assertTrue(RaidHelper.INSTANCE.isDirty(), "Removing a region must mark saved data dirty");
+            var after = RaidHelper.INSTANCE.save(new net.minecraft.nbt.CompoundTag(), helper.getLevel().registryAccess());
+            helper.assertTrue(after.getListOrEmpty("recoverable_regions").isEmpty(), "Removed region must not be serialized");
+        } finally {
+            RaidHelper.INSTANCE = previous;
+            RaidHelper.REWARD_QUEUE.clear();
+            RaidHelper.REWARD_QUEUE.putAll(rewards);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(maxTicks = 100)
     public void failedRaidStartReleasesSession(GameTestHelper helper) throws Exception {
         var player = helper.makeMockServerPlayerInLevel();
         helper.setBlock(0, 1, 0, ModBlocks.RAID_CRYSTAL_BLOCK.value().defaultBlockState());

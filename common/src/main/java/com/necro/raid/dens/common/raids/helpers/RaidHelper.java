@@ -43,6 +43,7 @@ public class RaidHelper extends SavedData {
 
     private final Map<UUID, Set<UUID>> CLEARED_RAIDS = new HashMap<>();
     private final Map<UUID, RaidState> RAID_CLOSE_QUEUE = new HashMap<>();
+    private final Map<UUID, Integer> RECOVERABLE_REGIONS = new HashMap<>();
     private final Map<UUID, Map<Identifier, RaidSyncContext>> RAID_SYNC = new HashMap<>();
     private RaidResetContext GLOBAL_RESET = new RaidResetContext(0, 0, 0);
 
@@ -177,10 +178,45 @@ public class RaidHelper extends SavedData {
         REGISTRY_ACCESS = server.registryAccess();
         INSTANCE = server.overworld().getDataStorage().computeIfAbsent(TYPE);
         INSTANCE.setDirty();
+        var raidLevel = com.necro.raid.dens.common.dimensions.ModDimensions.getRaidDimension(server);
+        if (raidLevel != null) {
+            for (var entry : new HashMap<>(INSTANCE.RECOVERABLE_REGIONS).entrySet()) {
+                try {
+                    CobblemonRaidDens.LOGGER.info("Recovering interrupted raid region {}", entry.getKey());
+                    RaidRegionHelper.recoverRegion(entry.getValue(), raidLevel);
+                    INSTANCE.RECOVERABLE_REGIONS.remove(entry.getKey());
+                    INSTANCE.setDirty();
+                } catch (Exception exception) {
+                    CobblemonRaidDens.LOGGER.error("Failed to recover interrupted raid region {}", entry.getKey(), exception);
+                }
+            }
+        }
+    }
+
+    public static void trackRegion(UUID raid, int index) {
+        if (INSTANCE == null) throw new IllegalStateException("Raid saved data is not initialized");
+        INSTANCE.RECOVERABLE_REGIONS.put(raid, index);
+        INSTANCE.setDirty();
+    }
+
+    public static void forgetRegion(UUID raid) {
+        if (INSTANCE != null && INSTANCE.RECOVERABLE_REGIONS.remove(raid) != null) INSTANCE.setDirty();
     }
 
     public static RaidHelper load(CompoundTag compoundTag, HolderLookup.Provider provider) {
         RaidHelper data = create();
+
+        for (Tag t : compoundTag.getListOrEmpty("recoverable_regions")) {
+            if (!(t instanceof CompoundTag entry)) continue;
+            try {
+                UUID raid = UUID.fromString(entry.getStringOr("uuid", ""));
+                int index = entry.getIntOr("index", -1);
+                if (index >= 0 && index < 1000000) data.RECOVERABLE_REGIONS.put(raid, index);
+                else CobblemonRaidDens.LOGGER.error("Invalid interrupted raid region index {}", index);
+            } catch (IllegalArgumentException exception) {
+                CobblemonRaidDens.LOGGER.error("Invalid interrupted raid region UUID", exception);
+            }
+        }
 
         ListTag clearedRaids = compoundTag.getListOrEmpty("cleared_raids");
         for (Tag t : clearedRaids) {
@@ -238,6 +274,14 @@ public class RaidHelper extends SavedData {
     }
 
     public @NotNull CompoundTag save(@NotNull CompoundTag compoundTag, HolderLookup.@NotNull Provider provider) {
+        ListTag recoverableRegions = new ListTag();
+        for (var entry : RECOVERABLE_REGIONS.entrySet()) {
+            CompoundTag region = new CompoundTag();
+            region.putString("uuid", entry.getKey().toString());
+            region.putInt("index", entry.getValue());
+            recoverableRegions.add(region);
+        }
+        compoundTag.put("recoverable_regions", recoverableRegions);
         ListTag clearedRaidsTag = new ListTag();
         for (Map.Entry<UUID, Set<UUID>> entry : CLEARED_RAIDS.entrySet()) {
             CompoundTag e = new CompoundTag();

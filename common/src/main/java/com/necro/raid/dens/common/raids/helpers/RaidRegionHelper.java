@@ -25,6 +25,7 @@ public class RaidRegionHelper {
         if (index == -1) return null;
 
         RaidRegion region = new RaidRegion(coordFromIndex(index), structure);
+        RaidHelper.trackRegion(raid, index);
         INDEX_MAP.put(raid, index);
         REGION_MAP.put(index, region);
         return region;
@@ -53,9 +54,23 @@ public class RaidRegionHelper {
     }
 
     public static void clearRegion(UUID raid, ServerLevel level) {
-        Integer index = INDEX_MAP.remove(raid);
+        Integer index = INDEX_MAP.get(raid);
         if (index == null) return;
-        REGION_MAP.remove(index).clearRegion(level);
+        if (level == null || !com.necro.raid.dens.common.util.RaidUtils.isRaidDimension(level))
+            throw new IllegalStateException("Cannot clear raid region outside the raid dimension");
+        RaidRegion region = REGION_MAP.get(index);
+        region.clearRegion(level);
+        region.removeRegionTicket(level);
+        INDEX_MAP.remove(raid);
+        REGION_MAP.remove(index);
+        RaidHelper.forgetRegion(raid);
+    }
+
+    static void recoverRegion(int index, ServerLevel level) {
+        RaidRegion region = new RaidRegion(coordFromIndex(index),
+            com.necro.raid.dens.common.registry.CustomRaidRegistries.RAID_DEN_REGISTRY.defaultKey());
+        region.clearRegion(level);
+        region.removeRegionTicket(level);
     }
 
     private static BlockPos coordFromIndex(int index) {
