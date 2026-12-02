@@ -29,6 +29,9 @@ public final class DedicatedRewardPersistenceProbe implements ModInitializer {
                         raidId, registry.defaultKey(), level.getRandom());
                     if (region == null) throw new AssertionError("Could not allocate a test region");
                     region.placeStructure(level);
+                    var chunk = net.minecraft.world.level.ChunkPos.containing(region.centre());
+                    if (!level.getForceLoadedChunks().contains(chunk.pack()))
+                        throw new AssertionError("Region chunk was not force-loaded");
                     if (!level.getBlockState(region.centre()).is(com.necro.raid.dens.common.blocks.ModBlocks.RAID_HOME_BLOCK.value()))
                         throw new AssertionError("Region home marker was not placed");
                     var pokemon = PokemonProperties.Companion.parse("snorlax level=20");
@@ -43,7 +46,8 @@ public final class DedicatedRewardPersistenceProbe implements ModInitializer {
                     session.cancelRaid(server);
                     if (!session.isFinished() || RaidHelper.ACTIVE_RAIDS.containsKey(raidId)
                         || com.necro.raid.dens.common.raids.helpers.RaidRegionHelper.getRegion(raidId) != null
-                        || RaidHelper.hasRaidState(raidId) || !level.isEmptyBlock(region.centre()))
+                        || RaidHelper.hasRaidState(raidId) || !level.isEmptyBlock(region.centre())
+                        || level.getForceLoadedChunks().contains(chunk.pack()))
                         throw new AssertionError("Canceled session or region was not cleaned up");
                     System.out.println("[CLOSE-PROBE] CANCEL_REGION_OK");
                 } else if (mode.equals("natural-worldgen") || mode.equals("natural-nether")) {
