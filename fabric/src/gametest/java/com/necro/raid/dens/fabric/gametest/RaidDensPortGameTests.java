@@ -28,6 +28,32 @@ import java.util.UUID;
 
 public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
     @GameTest(maxTicks = 100)
+    public void failedRaidStartReleasesSession(GameTestHelper helper) throws Exception {
+        var player = helper.makeMockServerPlayerInLevel();
+        helper.setBlock(0, 1, 0, ModBlocks.RAID_CRYSTAL_BLOCK.value().defaultBlockState());
+        var crystal = (RaidCrystalBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(new BlockPos(0, 1, 0)));
+        var session = new com.necro.raid.dens.common.raids.RaidSession(player.getUUID(), crystal.getUuid(),
+            createDeterministicTestBoss("gametest_failed_start"));
+        RaidHelper.ACTIVE_RAIDS.put(crystal.getUuid(), session);
+        var previous = com.necro.raid.dens.common.network.RaidDenNetworkMessages.JOIN_RAID;
+        com.necro.raid.dens.common.network.RaidDenNetworkMessages.JOIN_RAID = (p, joining) -> {};
+        try {
+            var method = RaidCrystalBlock.class.getDeclaredMethod("failRaidStart", net.minecraft.server.level.ServerPlayer.class,
+                RaidCrystalBlockEntity.class);
+            method.setAccessible(true);
+            method.invoke(ModBlocks.RAID_CRYSTAL_BLOCK.value(), player, crystal);
+            helper.assertTrue(!RaidHelper.ACTIVE_RAIDS.containsKey(crystal.getUuid()),
+                "Failed startup must remove the active session");
+            helper.assertTrue(session.isFinished(), "Failed startup must stop the session");
+            helper.assertTrue(!RaidHelper.hasRaidState(crystal.getUuid()), "Canceled startup must not mark the den cleared");
+        } finally {
+            com.necro.raid.dens.common.network.RaidDenNetworkMessages.JOIN_RAID = previous;
+            RaidHelper.ACTIVE_RAIDS.remove(crystal.getUuid());
+        }
+        helper.succeed();
+    }
+
+    @GameTest(maxTicks = 100)
     public void disconnectRemovesHostPendingRequest(GameTestHelper helper) {
         var host = helper.makeMockServerPlayerInLevel();
         var guest = helper.makeMockServerPlayerInLevel();

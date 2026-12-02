@@ -200,7 +200,10 @@ public class RaidCrystalBlock extends BaseEntityBlock {
             return false;
         }
 
-        if (!RaidJoinHelper.addParticipant(player, blockEntity.getUuid(), true, true)) return false;
+        if (!RaidJoinHelper.addParticipant(player, blockEntity.getUuid(), true, true)) {
+            this.failRaidStart((ServerPlayer) player, blockEntity);
+            return false;
+        }
         RaidHelper.initRequest((ServerPlayer) player, blockEntity);
 
         RaidSession raid = RaidHelper.ACTIVE_RAIDS.get(blockEntity.getUuid());
@@ -215,6 +218,8 @@ public class RaidCrystalBlock extends BaseEntityBlock {
 
     private void failRaidStart(ServerPlayer player, RaidCrystalBlockEntity blockEntity) {
         RaidDenNetworkMessages.JOIN_RAID.accept(player, false);
+        RaidSession session = RaidHelper.ACTIVE_RAIDS.get(blockEntity.getUuid());
+        if (session != null) session.cancelRaid(player.level().getServer());
         blockEntity.closeRaid();
         player.sendOverlayMessage(ComponentUtils.getErrorMessage("message.cobblemonraiddens.raid.boss_spawn_failed"));
     }

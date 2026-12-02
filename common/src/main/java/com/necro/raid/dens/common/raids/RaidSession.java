@@ -317,6 +317,17 @@ public class RaidSession {
         if (server != null) this.closeRaid(server);
     }
 
+    public void cancelRaid(MinecraftServer server) {
+        if (this.isFinished()) return;
+        this.raidState = RaidState.CANCELLED;
+        this.finished = true;
+        if (this.activeRaid != null) {
+            if (!this.activeRaid.isFinished()) this.activeRaid.stopInstance(false);
+            this.activeRaid.closeInstance();
+        }
+        this.closeRaid(server, true);
+    }
+
     public void closeRaid(MinecraftServer server) {
         this.closeRaid(server, false);
     }
