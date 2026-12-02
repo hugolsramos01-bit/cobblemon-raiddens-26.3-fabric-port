@@ -20,7 +20,33 @@ public final class DedicatedRewardPersistenceProbe implements ModInitializer {
         if (mode.equals("off")) return;
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             try {
-                if (mode.equals("natural-worldgen") || mode.equals("natural-nether")) {
+                if (mode.equals("cancel-region")) {
+                    var level = com.necro.raid.dens.common.dimensions.ModDimensions.getRaidDimension(server);
+                    if (level == null) throw new AssertionError("Raid dimension is missing");
+                    var raidId = UUID.randomUUID();
+                    var registry = com.necro.raid.dens.common.registry.CustomRaidRegistries.RAID_DEN_REGISTRY;
+                    var region = com.necro.raid.dens.common.raids.helpers.RaidRegionHelper.createRegion(
+                        raidId, registry.defaultKey(), level.getRandom());
+                    if (region == null) throw new AssertionError("Could not allocate a test region");
+                    region.placeStructure(level);
+                    if (!level.getBlockState(region.centre()).is(com.necro.raid.dens.common.blocks.ModBlocks.RAID_HOME_BLOCK.value()))
+                        throw new AssertionError("Region home marker was not placed");
+                    var pokemon = PokemonProperties.Companion.parse("snorlax level=20");
+                    var boss = new com.necro.raid.dens.common.data.raid.RaidBoss();
+                    boss.setBoss(pokemon);
+                    boss.setReward(pokemon);
+                    boss.setTier(com.necro.raid.dens.common.data.raid.RaidTier.TIER_THREE);
+                    boss.setType(com.necro.raid.dens.common.data.raid.RaidType.NORMAL);
+                    boss.applyDefaults();
+                    var session = new com.necro.raid.dens.common.raids.RaidSession(null, raidId, boss);
+                    RaidHelper.ACTIVE_RAIDS.put(raidId, session);
+                    session.cancelRaid(server);
+                    if (!session.isFinished() || RaidHelper.ACTIVE_RAIDS.containsKey(raidId)
+                        || com.necro.raid.dens.common.raids.helpers.RaidRegionHelper.getRegion(raidId) != null
+                        || RaidHelper.hasRaidState(raidId) || !level.isEmptyBlock(region.centre()))
+                        throw new AssertionError("Canceled session or region was not cleaned up");
+                    System.out.println("[CLOSE-PROBE] CANCEL_REGION_OK");
+                } else if (mode.equals("natural-worldgen") || mode.equals("natural-nether")) {
                     boolean nether = mode.equals("natural-nether");
                     var level = nether ? server.getLevel(net.minecraft.world.level.Level.NETHER) : server.overworld();
                     if (level == null) throw new AssertionError("Requested dimension is missing");
