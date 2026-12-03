@@ -11,7 +11,7 @@ This is an experimental community port of Cobblemon Raid Dens for Minecraft 26.3
 
 The port targets Minecraft 26.3, Fabric and Cobblemon 1.8.4. It requires compatible 26.3 builds of Cobblemon and Asymmetric Battles API, plus Fabric API, Fabric Language Kotlin and GeckoLib. See `gradle.properties` for the versions used by this source tree. The 1.21.1 builds of these mods are not substitutes for their 26.3 ports.
 
-Related projects: [Cobblemon 1.8.4 / Fabric 26.3 candidate](https://github.com/hugolsramos01-bit/cobblemon-26.3-fabric-port/tree/fabric/26.3-cobblemon-1.8.4), [Asymmetric Battles 26.3 port](https://github.com/hugolsramos01-bit/asymmetric-battles-26.3-port), [RCT API 26.3 source port](https://github.com/hugolsramos01-bit/rctapi-26.3-fabric-port), [original Asymmetric Battles API](https://github.com/necro50n3/asymmetric-battles-api), and [original Raid Dens](https://github.com/necro50n3/cobblemon-raiddens). The original projects' links are for attribution, not compatible 26.3 downloads.
+Related projects: [Cobblemon 1.8.4 / Fabric 26.3 candidate](https://github.com/hugolsramos01-bit/cobblemon-26.3-fabric-port/tree/fabric/26.3-cobblemon-1.8.4), [Asymmetric Battles 26.3 port](https://github.com/hugolsramos01-bit/asymmetric-battles-26.3-port), [RCT API 26.3 source port](https://github.com/hugolsramos01-bit/rctapi-26.3-fabric-port), [community port index](https://github.com/hugolsramos01-bit/cobblemon-26.3-ecosystem), [original Asymmetric Battles API](https://github.com/necro50n3/asymmetric-battles-api), and [original Raid Dens](https://github.com/necro50n3/cobblemon-raiddens). The original projects' links are for attribution, not compatible 26.3 downloads.
 
 ## Current status
 
