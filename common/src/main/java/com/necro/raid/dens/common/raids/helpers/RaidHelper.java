@@ -178,6 +178,7 @@ public class RaidHelper extends SavedData {
         REGISTRY_ACCESS = server.registryAccess();
         INSTANCE = server.overworld().getDataStorage().computeIfAbsent(TYPE);
         INSTANCE.setDirty();
+        RaidRegionHelper.reserveRecoveryIndices(INSTANCE.RECOVERABLE_REGIONS.values());
         var raidLevel = com.necro.raid.dens.common.dimensions.ModDimensions.getRaidDimension(server);
         if (raidLevel != null) {
             for (var entry : new HashMap<>(INSTANCE.RECOVERABLE_REGIONS).entrySet()) {
@@ -185,6 +186,8 @@ public class RaidHelper extends SavedData {
                     CobblemonRaidDens.LOGGER.info("Recovering interrupted raid region {}", entry.getKey());
                     RaidRegionHelper.recoverRegion(entry.getValue(), raidLevel);
                     INSTANCE.RECOVERABLE_REGIONS.remove(entry.getKey());
+                    if (!INSTANCE.RECOVERABLE_REGIONS.containsValue(entry.getValue()))
+                        RaidRegionHelper.releaseRecoveryIndex(entry.getValue());
                     INSTANCE.setDirty();
                 } catch (Exception exception) {
                     CobblemonRaidDens.LOGGER.error("Failed to recover interrupted raid region {}", entry.getKey(), exception);

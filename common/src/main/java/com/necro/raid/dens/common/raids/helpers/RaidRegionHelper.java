@@ -9,8 +9,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Collection;
 import java.util.Map;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.IntStream;
 
@@ -19,6 +22,16 @@ public class RaidRegionHelper {
 
     private static final Map<UUID, Integer> INDEX_MAP = new HashMap<>();
     private static final Map<Integer, RaidRegion> REGION_MAP = new HashMap<>();
+    private static final Set<Integer> RECOVERY_RESERVED = new HashSet<>();
+
+    static void reserveRecoveryIndices(Collection<Integer> indices) {
+        RECOVERY_RESERVED.clear();
+        RECOVERY_RESERVED.addAll(indices);
+    }
+
+    static void releaseRecoveryIndex(int index) {
+        RECOVERY_RESERVED.remove(index);
+    }
 
     public static RaidRegion createRegion(UUID raid, Identifier structure, RandomSource random) {
         int index = CobblemonRaidDens.CONFIG.raid_allocation == RaidAllocation.SPIRAL ? getNextIndex() : getRandomIndex(random);
@@ -33,7 +46,7 @@ public class RaidRegionHelper {
 
     private static int getNextIndex() {
         OptionalInt optionalIndex = IntStream.range(0, CobblemonRaidDens.CONFIG.raid_cap)
-            .filter(i -> !REGION_MAP.containsKey(i))
+            .filter(i -> !REGION_MAP.containsKey(i) && !RECOVERY_RESERVED.contains(i))
             .findFirst();
         if (optionalIndex.isEmpty()) return -1;
         return optionalIndex.getAsInt();
@@ -41,7 +54,7 @@ public class RaidRegionHelper {
 
     private static int getRandomIndex(RandomSource random) {
         int[] indices = IntStream.range(0, CobblemonRaidDens.CONFIG.raid_cap)
-            .filter(i -> !REGION_MAP.containsKey(i))
+            .filter(i -> !REGION_MAP.containsKey(i) && !RECOVERY_RESERVED.contains(i))
             .toArray();
         if (indices.length == 0) return -1;
         return indices[random.nextInt(Math.min(indices.length, 9))];

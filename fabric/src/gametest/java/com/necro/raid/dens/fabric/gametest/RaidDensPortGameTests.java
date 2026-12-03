@@ -28,6 +28,37 @@ import java.util.UUID;
 
 public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
     @GameTest(maxTicks = 100)
+    public void pendingRecoveryIndexCannotBeAllocated(GameTestHelper helper) throws Exception {
+        var type = com.necro.raid.dens.common.raids.helpers.RaidRegionHelper.class;
+        var reservedField = type.getDeclaredField("RECOVERY_RESERVED");
+        reservedField.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        var reserved = (java.util.Set<Integer>) reservedField.get(null);
+        var saved = new java.util.HashSet<>(reserved);
+        int oldCap = CobblemonRaidDens.CONFIG.raid_cap;
+        var next = type.getDeclaredMethod("getNextIndex");
+        var random = type.getDeclaredMethod("getRandomIndex", net.minecraft.util.RandomSource.class);
+        next.setAccessible(true);
+        random.setAccessible(true);
+        try {
+            CobblemonRaidDens.CONFIG.raid_cap = 1;
+            reserved.clear();
+            helper.assertTrue((int) next.invoke(null) == 0, "Test requires an unused first region");
+            reserved.add(0);
+            helper.assertTrue((int) next.invoke(null) == -1, "Spiral allocation must skip pending recovery");
+            helper.assertTrue((int) random.invoke(null, net.minecraft.util.RandomSource.create(42)) == -1,
+                "Random allocation must skip pending recovery");
+            reserved.remove(0);
+            helper.assertTrue((int) next.invoke(null) == 0, "Cleaned region must become available again");
+        } finally {
+            CobblemonRaidDens.CONFIG.raid_cap = oldCap;
+            reserved.clear();
+            reserved.addAll(saved);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(maxTicks = 100)
     public void missingReturnDimensionUsesOverworldSpawn(GameTestHelper helper) {
         var player = helper.makeMockServerPlayerInLevel();
         var teleporter = (com.necro.raid.dens.common.util.IRaidTeleporter) player;

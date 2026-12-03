@@ -7,7 +7,7 @@
 
 This is an experimental community port of Cobblemon Raid Dens for Minecraft 26.3 and Fabric. This integration branch incorporates upstream 0.14.4-era changes on top of the 26.3 port, but is not yet validated as fully equivalent to upstream. The original mod was created by [necro50n3 and contributors](https://github.com/necro50n3/cobblemon-raiddens). Its MIT license and copyright notice are included in [LICENSE](LICENSE).
 
-**Client and server must use the same port build.** The `dev.2` candidate changes raid-request network packets and is not compatible with older builds for that interaction; mixed-version behavior has not been tested.
+**Client and server must use the same port build.** The `dev.2` and later candidates change raid-request network packets relative to earlier builds; mixed-version behavior has not been tested.
 
 The port targets Minecraft 26.3, Fabric and Cobblemon 1.8.4. It requires compatible 26.3 builds of Cobblemon and Asymmetric Battles API, plus Fabric API, Fabric Language Kotlin and GeckoLib. See `gradle.properties` for the versions used by this source tree. The 1.21.1 builds of these mods are not substitutes for their 26.3 ports.
 
@@ -16,6 +16,13 @@ Related projects: [Cobblemon 1.8.4 / Fabric 26.3 candidate](https://github.com/h
 ## Current status
 
 This is a source-first development candidate, not a finished release. Automated checks cover selected raid battles, shared damage and shield scripts, reward delivery and trainer ownership, and default pouches for all seven tiers. An automated client has used a pouch and retried a reward on a local dedicated test server. A separate dedicated server outside Gradle has tested startup, clean-restart persistence of synthetic pending rewards and raid closures, crystal close processing, and natural crystal generation with accelerated rates.
+
+The `dev.3` candidate also reserves regions whose interrupted raids could not
+be recovered, preventing new raids from reusing them until recovery succeeds.
+On 2 December 2026, the code passed the Fabric build and server GameTest suite
+with 48 registered tests; optional scenarios without their dependencies or
+explicit opt-in were skipped. This does not replace an external-client or
+multiplayer test.
 
 **Still open:** a raid with two real players, join and disconnect behavior over the network, SOS integration, a complete player-driven victory and reward flow, and a clean client connecting to a dedicated server. Some multiplayer cases have only been exercised with simulated server-side players. The standalone tests did not connect a player; they do not replace an end-to-end raid or visual checks. The tested build remains experimental and is not a published binary release.
 
