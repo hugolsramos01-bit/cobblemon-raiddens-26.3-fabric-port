@@ -15,7 +15,7 @@ Related projects: [Cobblemon 1.8.4 / Fabric 26.3 candidate](https://github.com/h
 
 ## Current status
 
-This is a source-first development candidate, not a finished release. Automated checks cover selected raid battles, shared damage and shield scripts, reward delivery and trainer ownership, and default pouches for all seven tiers. An automated client has used a pouch and retried a reward on a local dedicated test server. A separate dedicated server outside Gradle has tested startup, clean-restart persistence of synthetic pending rewards and raid closures, crystal close processing, and natural crystal generation with accelerated rates.
+This is an experimental development candidate, not a finished release. The [dev.3 pre-release JAR](https://github.com/hugolsramos01-bit/cobblemon-raiddens-26.3-fabric-port/releases/tag/raiddens-0.14.4-26.3-dev.3) is available for testing with compatible builds on both sides. Automated checks cover selected raid battles, shared damage and shield scripts, reward delivery and trainer ownership, and default pouches for all seven tiers. An automated client has used a pouch and retried a reward on a local dedicated test server. A separate dedicated server outside Gradle has tested startup, clean-restart persistence of synthetic pending rewards and raid closures, crystal close processing, and natural crystal generation with accelerated rates.
 
 The `dev.3` candidate also reserves regions whose interrupted raids could not
 be recovered, preventing new raids from reusing them until recovery succeeds.
@@ -24,9 +24,9 @@ with 48 registered tests; optional scenarios without their dependencies or
 explicit opt-in were skipped. This does not replace an external-client or
 multiplayer test.
 
-**Still open:** a raid with two real players, join and disconnect behavior over the network, SOS integration, a complete player-driven victory and reward flow, and a clean client connecting to a dedicated server. Some multiplayer cases have only been exercised with simulated server-side players. The standalone tests did not connect a player; they do not replace an end-to-end raid or visual checks. The tested build remains experimental and is not a published binary release.
+**Still open:** a raid with two real players, join and disconnect behavior over the network, SOS integration, a complete player-driven victory and reward flow, and a clean client connecting to a dedicated server. Some multiplayer cases have only been exercised with simulated server-side players. The standalone tests did not connect a player; they do not replace an end-to-end raid or visual checks. The pre-release remains experimental.
 
-See the [port review](docs/port-26.3-review.md) for exact versions and test limitations, and the [test checklist](docs/raid-dens-test-checklist-26.3.md) for scenarios awaiting validation. No binary release is published in this repository.
+See the [port review](docs/port-26.3-review.md) for exact versions and test limitations, and the [test checklist](docs/raid-dens-test-checklist-26.3.md) for scenarios awaiting validation.
 
 Pokemon's raid dens have finally made their way to Cobblemon! Face the MIGHTY raid Pokemon in an epic battle just like in the main series.
 
