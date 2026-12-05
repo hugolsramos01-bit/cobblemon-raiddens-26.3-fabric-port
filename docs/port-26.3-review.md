@@ -1,5 +1,21 @@
 # Fabric 26.3 port review
 
+## 5 December 2026: damage comparison test stability
+
+A full 48-test server run against the local Cobblemon 1.8.4 runtime had one
+failure: the cheer-attack reload comparison measured 80 and 115 damage, below
+the test's required 1.8x ratio. Its independently generated Snorlax bosses had
+random stats, and a critical hit could also distort a single-hit comparison.
+These are plausible sources of variation; the failed run alone does not prove
+the exact cause. The fixture now fixes the boss IVs and nature and uses Battle
+Armor to prevent critical hits. No raid production code or released JAR changed.
+
+With that fixture, the full run passed all 48 required tests, followed by a
+passing run of the affected test alone. This supports the fixture adjustment but
+does not establish that every reload or multiplayer raid path is reliable. A
+manual attempt to open a generated den in the public pack was inconclusive and
+still needs a controlled client/server investigation.
+
 ## Sanitized public-candidate history
 
 This worktree was reconstructed from private integration commit

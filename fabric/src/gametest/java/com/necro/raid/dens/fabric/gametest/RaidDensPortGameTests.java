@@ -1842,7 +1842,12 @@ public final class RaidDensPortGameTests implements CustomTestMethodInvoker {
     private static com.necro.raid.dens.common.data.raid.RaidBoss createDeterministicTestBoss(String name) {
         var boss = new com.necro.raid.dens.common.data.raid.RaidBoss();
         boss.setId(Identifier.fromNamespaceAndPath(MOD_ID, name));
-        var props = com.cobblemon.mod.common.api.pokemon.PokemonProperties.Companion.parse("snorlax level=50");
+        // Both bosses must have identical defenses, and neither hit may crit:
+        // otherwise random IVs, nature and critical hits can overwhelm the
+        // multiplier comparison even when the reloaded condition works.
+        var props = com.cobblemon.mod.common.api.pokemon.PokemonProperties.Companion.parse(
+            "snorlax level=50 nature=hardy ability=battlearmor hp_iv=31 attack_iv=31 defence_iv=31 special_attack_iv=31 special_defence_iv=31 speed_iv=31"
+        );
         boss.setBoss(props);
         boss.setReward(props);
         boss.setTier(com.necro.raid.dens.common.data.raid.RaidTier.TIER_THREE);
