@@ -128,6 +128,59 @@ final class RaidCrystalNetworkClientTest {
                     .is(net.minecraft.world.item.Items.STICK)))
                     throw new AssertionError("Key-free raid consumed an unrelated held item");
                 System.out.println("[Raid Dens client test] generated Zubat den opened via client/server interaction, keyRequired=" + keyRequired + ", heldItem=" + heldItem);
+                if (!keyRequired && !heldItem) {
+                    int bossId = dedicated.computeOnServer(server -> {
+                        var crystal = (RaidCrystalBlockEntity) server.overworld().getBlockEntity(pos);
+                        var session = com.necro.raid.dens.common.raids.helpers.RaidHelper.ACTIVE_RAIDS.get(crystal.getUuid());
+                        if (session == null || session.getActive() == null || session.getActive().getBossEntity() == null)
+                            throw new AssertionError("Raid session did not spawn its boss");
+                        var boss = session.getActive().getBossEntity();
+                        connection.getServerPlayer().teleportTo(boss.getX() + 2, boss.getY(), boss.getZ());
+                        connection.getServerPlayer().lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
+                            boss.position().add(0, boss.getBbHeight() / 2.0, 0));
+                        return boss.getId();
+                    });
+                    var pokemonId = dedicated.computeOnServer(server ->
+                        PlayerExtensionsKt.party(connection.getServerPlayer()).get(0).getUuid());
+                    context.waitFor(client -> client.level != null && client.level.getEntity(bossId) != null, 800);
+                    context.runOnClient(client -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
+                        new com.necro.raid.dens.common.network.packets.RaidChallengePacket(bossId, pokemonId,
+                            com.cobblemon.mod.common.battles.BattleFormat.Companion.getGEN_9_SINGLES())));
+                    connection.waitForServerboundPackets();
+                    context.waitTicks(20);
+                    String battleDiagnostic = dedicated.computeOnServer(server -> {
+                        var player = connection.getServerPlayer();
+                        var boss = (com.cobblemon.mod.common.entity.pokemon.PokemonEntity) player.level().getEntity(bossId);
+                        var crystal = (RaidCrystalBlockEntity) server.overworld().getBlockEntity(pos);
+                        var session = com.necro.raid.dens.common.raids.helpers.RaidHelper.ACTIVE_RAIDS.get(crystal.getUuid());
+                        var selected = PlayerExtensionsKt.party(player).get(pokemonId);
+                        var accessor = boss == null ? null : (com.necro.raid.dens.common.util.IRaidAccessor) boss;
+                        return "[Raid challenge diagnostic] boss=" + boss + " player=" + player.position()
+                            + " bossPosition=" + (boss == null ? "null" : boss.position())
+                            + " canBattle=" + (boss != null && boss.canBattle(player))
+                            + " lineOfSight=" + (boss != null && com.cobblemon.mod.common.util.PlayerExtensionsKt.canInteractWith(
+                                player, boss, com.cobblemon.mod.common.Cobblemon.INSTANCE.getConfig().getBattleWildMaxDistance() * 4.0f))
+                            + " participating=" + com.necro.raid.dens.common.raids.helpers.RaidJoinHelper.isParticipating(player, false)
+                            + " raidBoss=" + (accessor != null && accessor.crd_isRaidBoss())
+                            + " bossRaid=" + (accessor == null ? null : accessor.crd_getRaidId())
+                            + " crystalRaid=" + crystal.getUuid() + " selected=" + selected
+                            + " fainted=" + (selected == null ? "null" : selected.isFainted())
+                            + " raid=" + session + " battles=" + (session == null || session.getActive() == null ? -1 : session.getActive().getBattles().size());
+                    });
+                    System.out.println(battleDiagnostic);
+                    context.waitFor(client -> com.cobblemon.mod.common.client.CobblemonClient.INSTANCE.getBattle() != null, 1000);
+                    context.waitTicks(100);
+                    dedicated.runOnServer(server -> {
+                        var pokemon = PlayerExtensionsKt.party(connection.getServerPlayer()).get(pokemonId);
+                        var entity = pokemon == null ? null : pokemon.getEntity();
+                        if (entity == null || !entity.getBrain().checkMemory(
+                            net.minecraft.world.entity.ai.memory.MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES,
+                            net.minecraft.world.entity.ai.memory.MemoryStatus.REGISTERED)) {
+                            throw new AssertionError("Owned battler lacks the visible-entities memory needed by its defense sensor");
+                        }
+                    });
+                    System.out.println("[Raid Dens client test] dedicated network challenge opened a real raid battle");
+                }
             } finally {
                 ((com.necro.raid.dens.common.config.TierOneConfig)
                     com.necro.raid.dens.common.CobblemonRaidDens.TIER_CONFIG.get(

@@ -99,3 +99,16 @@ Resultado esperado:
 Resultado observado:
 Log, captura ou caminho do relatório:
 ```
+# Client/server raid challenge regression — 2026-12-06
+
+An opt-in Fabric client GameTest connects to a disposable offline dedicated
+server over loopback, opens a generated Zubat den, and sends the actual raid
+challenge packet. With the Cobblemon defend-owner memory fix built locally,
+the battle opened, stayed running for 100 client ticks, and the owned Pokémon's
+visible-entities memory was registered. All three crystal/key interaction
+scenarios also passed. Command: `:fabric:runClientGameTest
+-PverifyCrystalInteraction`. The initial run against the previous Cobblemon
+development JAR crashed in `DefendOwnerSensor` due to an unregistered memory.
+This does not demonstrate a raid victory, rewards, or multiplayer, and the
+fix was not part of public.4 at the time of this test.
+
