@@ -13,6 +13,10 @@ import net.minecraft.core.registries.BuiltInRegistries;
 /** Exercise actual client resource reload/baking, not only JAR path existence. */
 public final class RaidDensResourceClientTest implements FabricClientGameTest {
     @Override public void runTest(ClientGameTestContext context) {
+        if (Boolean.getBoolean("raidDens.verifyCrystalInteraction")) {
+            RaidCrystalNetworkClientTest.verify(context);
+            return;
+        }
         context.waitForScreen(TitleScreen.class);
         context.runOnClient(client -> {
             client.options.renderDistance().set(16);

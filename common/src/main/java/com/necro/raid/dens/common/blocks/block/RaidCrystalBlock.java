@@ -102,12 +102,18 @@ public class RaidCrystalBlock extends BaseEntityBlock {
     protected @NotNull InteractionResult useWithoutItem(@NotNull BlockState blockState, Level level, @NotNull BlockPos blockPos, @NotNull Player player, @NotNull BlockHitResult blockHitResult) {
         if (level.isClientSide()) return InteractionResult.SUCCESS;
         if (!(level.getBlockEntity(blockPos) instanceof RaidCrystalBlockEntity raidCrystal)) return InteractionResult.FAIL;
+        boolean rejoining = RaidRegionHelper.getRegion(raidCrystal.getUuid()) != null && raidCrystal.isPlayerParticipating(player);
+        if (!rejoining && !raidCrystal.isOpen() && raidCrystal.getRaidBoss() != null
+            && !this.handleKey(player, raidCrystal, ItemStack.EMPTY)) return InteractionResult.FAIL;
         boolean success = this.startOrJoinRaid(player, blockState, raidCrystal, null);
         return success ? InteractionResult.SUCCESS : InteractionResult.FAIL;
     }
 
     @Override
     protected @NotNull InteractionResult useItemOn(@NotNull ItemStack itemStack, @NotNull BlockState blockState, Level level, @NotNull BlockPos blockPos, @NotNull Player player, @NotNull InteractionHand interactionHand, @NotNull BlockHitResult blockHitResult) {
+        // Minecraft 26.3 only calls useWithoutItem when explicitly asked to
+        // try the empty-hand interaction; PASS skips it entirely.
+        if (itemStack.isEmpty()) return InteractionResult.TRY_WITH_EMPTY_HAND;
         if (level.isClientSide()) return InteractionResult.SUCCESS;
 
         if (level instanceof net.minecraft.server.level.ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
@@ -119,10 +125,10 @@ public class RaidCrystalBlock extends BaseEntityBlock {
         BlockEntity blockEntity = level.getBlockEntity(blockPos);
         if (!(blockEntity instanceof RaidCrystalBlockEntity raidCrystal)) return InteractionResult.FAIL;
         if (raidCrystal.getRaidBoss() == null) return InteractionResult.FAIL;
-        else if (RaidRegionHelper.getRegion(raidCrystal.getUuid()) != null && raidCrystal.isPlayerParticipating(player)) return InteractionResult.PASS;
-        else if (raidCrystal.isOpen()) return InteractionResult.PASS;
+        else if (RaidRegionHelper.getRegion(raidCrystal.getUuid()) != null && raidCrystal.isPlayerParticipating(player)) return InteractionResult.TRY_WITH_EMPTY_HAND;
+        else if (raidCrystal.isOpen()) return InteractionResult.TRY_WITH_EMPTY_HAND;
 
-        if (raidCrystal.getRaidBoss().getKey().isEmpty() && !CobblemonRaidDens.TIER_CONFIG.get(blockState.getValue(RAID_TIER)).requiresKey()) return InteractionResult.PASS;
+        if (raidCrystal.getRaidBoss().getKey().isEmpty() && !CobblemonRaidDens.TIER_CONFIG.get(blockState.getValue(RAID_TIER)).requiresKey()) return InteractionResult.TRY_WITH_EMPTY_HAND;
         else if (!this.handleKey(player, raidCrystal, itemStack)) return InteractionResult.FAIL;
 
         boolean success = this.startOrJoinRaid(player, blockState, raidCrystal, itemStack);

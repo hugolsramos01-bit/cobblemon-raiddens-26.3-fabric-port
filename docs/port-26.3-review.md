@@ -1,5 +1,25 @@
 # Fabric 26.3 port review
 
+## 6 December 2026: crystal interaction on 26.3
+
+The dev.3 crystal's item interaction returned `PASS` where Minecraft 26.3
+requires `TRY_WITH_EMPTY_HAND` to reach the block's empty-hand interaction.
+This could prevent a generated den from starting when clicked without its key.
+The dev.4 candidate requests the correct fallback and checks required keys on
+the empty-hand path, while preserving re-entry and already-open dens.
+
+An opt-in client GameTest connected to a disposable dedicated server and used
+an actual client-to-server block interaction on a generated Zubat den. It
+verified entry with an empty hand, entry while holding an unrelated item without
+consuming that item, and rejection of empty and incorrect items followed by
+entry and consumption of a valid required key. All 48 required server GameTests
+also passed with Cobblemon 1.8.4. The client test uses a test-only server lookup
+bridge and offline authentication; it does not prove an authenticated multiplayer
+raid, victory or reward delivery. No public.4 modpack launcher import is implied.
+The packaged dev.4 JAR was additionally installed with the public modpack's
+other components in a disposable external client and server: an offline client
+joined and received 1,559 trainer records. That external check did not start a raid.
+
 ## 5 December 2026: damage comparison test stability
 
 A full 48-test server run against the local Cobblemon 1.8.4 runtime had one

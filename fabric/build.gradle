@@ -91,6 +91,8 @@ loom.runs.named('gameTest') {
 }
 
 loom.runs.named('clientGameTest') {
+    if (providers.gradleProperty('verifyCrystalInteraction').isPresent())
+        vmArg '-DraidDens.verifyCrystalInteraction=true'
     if (providers.gradleProperty('verifyDedicated').isPresent())
         vmArg '-DraidDens.verifyDedicated=true'
     if (providers.gradleProperty('verificationMods').isPresent())
