@@ -114,6 +114,12 @@ fix was not part of public.4 at the time of this test.
 
 # Optional Jade compatibility — 2026-12-08
 
+Candidate dev.5 splits the providers. A client/dedicated-server GameTest with
+Jade 26.3.5+fabric loaded successfully, opened generated dens with and without
+key requirements, and started a real raid battle. Without Jade, all 48
+required server GameTests and the same client interaction test passed. The
+Jade tooltip's visual appearance and data contents were not checked in-game.
+
 A client development run with Raid Dens dev.4 and Jade 26.3.5+fabric failed
 at startup while Jade registered `RaidDensJadePlugin`: its server data provider
 also implements a client component provider, which this Jade API rejects.

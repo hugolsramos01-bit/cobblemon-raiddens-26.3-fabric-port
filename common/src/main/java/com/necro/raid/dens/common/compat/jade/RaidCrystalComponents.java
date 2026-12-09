@@ -21,7 +21,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
-import snownee.jade.api.IServerDataProvider;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 import snownee.jade.api.ui.Element;
@@ -30,7 +29,7 @@ import snownee.jade.api.ui.JadeUI;
 import java.util.ArrayList;
 import java.util.List;
 
-public enum RaidCrystalComponents implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+public enum RaidCrystalComponents implements IBlockComponentProvider {
     INSTANCE;
 
     @Override
@@ -113,25 +112,6 @@ public enum RaidCrystalComponents implements IBlockComponentProvider, IServerDat
                 tooltip.add(JadeUI.text(component1).scale(0.5f));
             }
         }
-    }
-
-    @Override
-    public void appendServerData(CompoundTag compoundTag, BlockAccessor accessor) {
-        BlockEntity blockEntity = accessor.getBlockEntity();
-        if (!(blockEntity instanceof RaidCrystalBlockEntity raidCrystal)) return;
-
-        if (raidCrystal.getPlayerCount() > 0) compoundTag.putInt("player_count", raidCrystal.getPlayerCount());
-        if (raidCrystal.getTicksUntilNextReset() > 0) compoundTag.putString("next_reset", this.formatTicks(raidCrystal.getTicksUntilNextReset()));
-    }
-
-    private String formatTicks(long ticks) {
-        int totalSeconds = (int) ticks / 20;
-
-        int hours = totalSeconds / 3600;
-        int minutes = (totalSeconds % 3600) / 60;
-        int seconds = totalSeconds % 60;
-
-        return String.format("%02d:%02d:%02d", hours, minutes, seconds);
     }
 
     @Override
