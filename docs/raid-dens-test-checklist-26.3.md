@@ -112,3 +112,13 @@ development JAR crashed in `DefendOwnerSensor` due to an unregistered memory.
 This does not demonstrate a raid victory, rewards, or multiplayer, and the
 fix was not part of public.4 at the time of this test.
 
+# Optional Jade compatibility — 2026-12-08
+
+A client development run with Raid Dens dev.4 and Jade 26.3.5+fabric failed
+at startup while Jade registered `RaidDensJadePlugin`: its server data provider
+also implements a client component provider, which this Jade API rejects.
+Jade is not in the public.5 modpack. This test demonstrates a compatibility
+failure for that combination, not a crash of the published pack by itself.
+Split the server and client providers and retest with and without Jade before
+claiming that optional integration works.
+
